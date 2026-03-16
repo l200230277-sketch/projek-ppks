@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import * as XLSX from 'xlsx'
 import heroBackground from '../assets/bg-dinsos.jpeg'
+import { api } from '../api'
 
 const DUMMY_DOCS = [
   {
@@ -76,6 +77,13 @@ export default function KelolaPPKSPage() {
       alert('Hanya file .xls atau .xlsx yang diperbolehkan.')
       return
     }
+    api.uploadExcel(file).then((result) => {
+      const msg = `Impor berhasil: ${result.created ?? 0} data baru, ${result.relations ?? 0} relasi kategori.`
+      alert(msg)
+    }).catch((err) => {
+      const msg = err.body?.error || err.body?.detail || err.message || 'Gagal mengunggah file.'
+      alert(msg)
+    })
     const reader = new FileReader()
     reader.onload = (e) => {
       const data = new Uint8Array(e.target.result)

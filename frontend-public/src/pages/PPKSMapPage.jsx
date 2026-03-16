@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import L from 'leaflet'
 import bgDinsos from '../assets/bg-dinsos.jpeg'
+import { getStatistikDesa } from '../api'
 
 const BOYOLALI_CENTER = [-7.5299, 110.5955]
 
@@ -94,6 +95,19 @@ function PPKSMapPage() {
   }, [])
 
   useEffect(() => {
+    getStatistikDesa()
+      .then((rows) => {
+        const byKec = {}
+        rows.forEach((row) => {
+          const k = row.kecamatan || ''
+          byKec[k] = (byKec[k] || 0) + (row.total_ppks || 0)
+        })
+        setJumlahPPKSByKecamatan(byKec)
+      })
+      .catch(() => setJumlahPPKSByKecamatan({}))
+  }, [])
+
+  useEffect(() => {
     if (!desaGeojson || !mapRef.current) return
     const geoLayer = L.geoJSON(desaGeojson)
 
@@ -123,9 +137,6 @@ function PPKSMapPage() {
   ]
 
   const dataPPKSDetail = {}
-  kecamatanDariGeoJSON.forEach(kec => {
-    jumlahPPKSByKecamatan[kec] = 0 
-  })
   return (
     <section
       className="section section-alt"
@@ -309,7 +320,7 @@ function PPKSMapPage() {
                         >
                           {kec}
                         </td>
-                        <td>{jumlahPPKSByKecamatan[kec]}</td>
+                        <td>{jumlahPPKSByKecamatan[kec] ?? 0}</td>
                       </tr>
                     )) 
                   ) : (

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Route, Routes, useLocation, useNavigate, Navigate } from 'react-router-dom'
 import './App.css'
+import { api } from './api'
 import Home from './pages/Home.jsx'
 import PPKSMapPage from './pages/PPKSMapPage.jsx'
 import KelolaPPKSPage from './pages/KelolaPPKS.jsx'
@@ -16,7 +17,7 @@ function ProtectedRoute({ isLoggedIn, children }) {
 function App() {
   const [scrollY, setScrollY] = useState(0)
   const [isLoggedIn, setIsLoggedIn] = useState(() => {
-    return sessionStorage.getItem('isLoggedIn') === 'true'
+    return sessionStorage.getItem('isLoggedIn') === 'true' && !!sessionStorage.getItem('accessToken')
   })
   const location = useLocation()
   const navigate = useNavigate()
@@ -40,6 +41,7 @@ function App() {
 
   const handleLogout = () => {
     sessionStorage.removeItem('isLoggedIn')
+    api.clearToken()
     setIsLoggedIn(false)
     navigate('/login')
   }

@@ -2,10 +2,7 @@ import bgDinsos from '../assets/bg-dinsos.jpeg'
 import { useLocation } from "react-router-dom"
 import { useState, useEffect } from "react"
 import * as XLSX from "xlsx"
-import axios from "axios"
-
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
+import { api } from '../api'
 
 export default function DataWarga() {
   const location = useLocation()
@@ -22,21 +19,9 @@ export default function DataWarga() {
       setLoading(true)
       setError(null)
       try {
-        const queryParams = new URLSearchParams()
-        if (desa) queryParams.append("desa", `eq.${desa}`)
-        queryParams.append("order", "id.asc")
-
-        const res = await axios.get(
-          `${SUPABASE_URL}/rest/v1/warga?${queryParams.toString()}`,
-          {
-            headers: {
-              apikey: SUPABASE_ANON_KEY,
-              Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-              "Content-Type": "application/json"
-            }
-          }
-        )
-        setData(res.data)
+        const payload = await api.getPPKS({ desa: desa || undefined })
+        const results = payload.results ?? payload
+        setData(Array.isArray(results) ? results : [])
       } catch (err) {
         setError("Gagal mengambil data. Coba refresh halaman.")
         console.error(err)

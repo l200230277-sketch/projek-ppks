@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom'
 import L from 'leaflet'
 import * as XLSX from 'xlsx'
 import heroBackground from '../assets/bg-dinsos.jpeg'
+import { api } from '../api'
 
 const BOYOLALI_CENTER = [-7.5299, 110.5955]
 
@@ -18,37 +19,21 @@ const JENIS_PPKS = [
   'Pengemis',
 ]
 
-const ALL_WARGA = [
-  { id: 1,  nama: "Budi Santoso menawan rupawan sekali", nik: "3312345678900001", jk: "Laki-laki", kode_pmks: "PMKS01", jenis_pmks: "Fakir Miskin",     kecamatan: "Sambi", desa: "Canden", alamat: "Sokawoya rt 06/ rw 03, canden, sambi, boyolali" },
-  { id: 2,  nama: "Siti Aminah",  nik: "3312345678900002", jk: "Perempuan", kode_pmks: "PMKS02", jenis_pmks: "Lansia Terlantar", kecamatan: "Sambi", desa: "Canden", alamat: "Jl. Melati No 5" },
-  { id: 3,  nama: "Budi Santoso", nik: "3312345678900001", jk: "Laki-laki", kode_pmks: "PMKS01", jenis_pmks: "Fakir Miskin",     kecamatan: "Sambi", desa: "Canden", alamat: "Jl. Mawar No 10" },
-  { id: 4,  nama: "Siti Aminah",  nik: "3312345678900002", jk: "Perempuan", kode_pmks: "PMKS02", jenis_pmks: "Lansia Terlantar", kecamatan: "Sambi", desa: "Canden", alamat: "Jl. Melati No 5" },
-  { id: 5,  nama: "Budi Santoso", nik: "3312345678900001", jk: "Laki-laki", kode_pmks: "PMKS01", jenis_pmks: "Fakir Miskin",     kecamatan: "Sambi", desa: "Canden", alamat: "Jl. Mawar No 10" },
-  { id: 6,  nama: "Siti Aminah",  nik: "3312345678900002", jk: "Perempuan", kode_pmks: "PMKS02", jenis_pmks: "Lansia Terlantar", kecamatan: "Sambi", desa: "Canden", alamat: "Jl. Melati No 5" },
-  { id: 7,  nama: "Budi Santoso", nik: "3312345678900001", jk: "Laki-laki", kode_pmks: "PMKS01", jenis_pmks: "Fakir Miskin",     kecamatan: "Sambi", desa: "Canden", alamat: "Jl. Mawar No 10" },
-  { id: 8,  nama: "Siti Aminah",  nik: "3312345678900002", jk: "Perempuan", kode_pmks: "PMKS02", jenis_pmks: "Lansia Terlantar", kecamatan: "Sambi", desa: "Canden", alamat: "Jl. Melati No 5" },
-  { id: 9,  nama: "Budi Santoso", nik: "3312345678900001", jk: "Laki-laki", kode_pmks: "PMKS01", jenis_pmks: "Fakir Miskin",     kecamatan: "Sambi", desa: "Canden", alamat: "Jl. Mawar No 10" },
-  { id: 10, nama: "Siti Aminah",  nik: "3312345678900002", jk: "Perempuan", kode_pmks: "PMKS02", jenis_pmks: "Lansia Terlantar", kecamatan: "Sambi", desa: "Canden", alamat: "Jl. Melati No 5" },
-  { id: 11, nama: "Budi Santoso", nik: "3312345678900001", jk: "Laki-laki", kode_pmks: "PMKS01", jenis_pmks: "Fakir Miskin",     kecamatan: "Sambi", desa: "Canden", alamat: "Jl. Mawar No 10" },
-  { id: 12, nama: "Siti Aminah",  nik: "3312345678900002", jk: "Perempuan", kode_pmks: "PMKS02", jenis_pmks: "Lansia Terlantar", kecamatan: "Sambi", desa: "Canden", alamat: "Jl. Melati No 5" },
-  { id: 13, nama: "Budi Santoso", nik: "3312345678900001", jk: "Laki-laki", kode_pmks: "PMKS01", jenis_pmks: "Fakir Miskin",     kecamatan: "Sambi", desa: "Canden", alamat: "Jl. Mawar No 10" },
-  { id: 14, nama: "Siti Aminah",  nik: "3312345678900002", jk: "Perempuan", kode_pmks: "PMKS02", jenis_pmks: "Lansia Terlantar", kecamatan: "Sambi", desa: "Canden", alamat: "Jl. Melati No 5" },
-  { id: 15, nama: "Budi Santoso", nik: "3312345678900001", jk: "Laki-laki", kode_pmks: "PMKS01", jenis_pmks: "Fakir Miskin",     kecamatan: "Sambi", desa: "Canden", alamat: "Jl. Mawar No 10" },
-  { id: 16, nama: "Siti Aminah",  nik: "3312345678900002", jk: "Perempuan", kode_pmks: "PMKS02", jenis_pmks: "Lansia Terlantar", kecamatan: "Sambi", desa: "Canden", alamat: "Jl. Melati No 5" },
-  { id: 17, nama: "Budi Santoso", nik: "3312345678900001", jk: "Laki-laki", kode_pmks: "PMKS01", jenis_pmks: "Fakir Miskin",     kecamatan: "Sambi", desa: "Canden", alamat: "Jl. Mawar No 10" },
-  { id: 18, nama: "Siti Aminah",  nik: "3312345678900002", jk: "Perempuan", kode_pmks: "PMKS02", jenis_pmks: "Lansia Terlantar", kecamatan: "Sambi", desa: "Canden", alamat: "Jl. Melati No 5" },
-  { id: 19, nama: "Budi Santoso", nik: "3312345678900001", jk: "Laki-laki", kode_pmks: "PMKS01", jenis_pmks: "Fakir Miskin",     kecamatan: "Sambi", desa: "Canden", alamat: "Jl. Mawar No 10" },
-  { id: 20, nama: "Siti Aminah",  nik: "3312345678900002", jk: "Perempuan", kode_pmks: "PMKS02", jenis_pmks: "Lansia Terlantar", kecamatan: "Sambi", desa: "Canden", alamat: "Jl. Melati No 5" },
-  { id: 21, nama: "Budi Santoso", nik: "3312345678900001", jk: "Laki-laki", kode_pmks: "PMKS01", jenis_pmks: "Fakir Miskin",     kecamatan: "Sambi", desa: "Canden", alamat: "Jl. Mawar No 10" },
-  { id: 22, nama: "Siti Aminah",  nik: "3312345678900002", jk: "Perempuan", kode_pmks: "PMKS02", jenis_pmks: "Lansia Terlantar", kecamatan: "Sambi", desa: "Canden", alamat: "Jl. Melati No 5" },
-  { id: 23, nama: "Budi Santoso", nik: "3312345678900001", jk: "Laki-laki", kode_pmks: "PMKS01", jenis_pmks: "Fakir Miskin",     kecamatan: "Sambi", desa: "Canden", alamat: "Jl. Mawar No 10" },
-  { id: 24, nama: "Siti Aminah",  nik: "3312345678900002", jk: "Perempuan", kode_pmks: "PMKS02", jenis_pmks: "Lansia Terlantar", kecamatan: "Sambi", desa: "Canden", alamat: "Jl. Melati No 5" },
-]
-
 function ModalDataWarga({ desa, onClose }) {
   const [search, setSearch] = useState('')
+  const [data, setData] = useState([])
+  const [loading, setLoading] = useState(true)
+  useEffect(() => {
+    let cancelled = false
+    api.getPPKS({ desa: desa || undefined }).then((payload) => {
+      if (cancelled) return
+      const results = payload.results ?? payload
+      setData(Array.isArray(results) ? results : [])
+    }).catch(() => setData([])).finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [desa])
 
-  const filtered = ALL_WARGA
+  const filtered = data
     .filter(d => !desa || d.desa.toLowerCase() === desa.toLowerCase())
     .filter(d =>
       d.nama.toLowerCase().includes(search.toLowerCase()) ||
@@ -114,6 +99,10 @@ function ModalDataWarga({ desa, onClose }) {
         <h2 style={{ position: 'relative', top: '0px', marginBottom: '12px' }}>
           Data Warga Desa {desa}
         </h2>
+
+        {loading && (
+          <p style={{ position: 'relative', marginBottom: '12px' }}>Memuat data...</p>
+        )}
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '20px', gap: '10px' }}>
           <input
@@ -279,6 +268,7 @@ function GeoJSONWithClick({ data, jumlahPPKSByDesa, onFeatureClick }) {
 
 function PPKSMapPage() {
   const [desaGeojson, setDesaGeojson] = useState(null)
+  const [statistikDesa, setStatistikDesa] = useState([])
   const [searchKec, setSearchKec] = useState('')
   const [desaTarget, setDesaTarget] = useState(null)
   const [suggestions, setSuggestions] = useState([])
@@ -287,6 +277,10 @@ function PPKSMapPage() {
   const [isMobile, setIsMobile] = useState(window.innerWidth < 900)
   const [selectedKecamatan, setSelectedKecamatan] = useState(null)
   const [modalDesaWarga, setModalDesaWarga] = useState(null)
+
+  useEffect(() => {
+    api.getStatistikDesa().then(setStatistikDesa).catch(() => setStatistikDesa([]))
+  }, [])
 
   const highlightLayerRef = useRef(null)
   const location = useLocation()
@@ -298,8 +292,18 @@ function PPKSMapPage() {
   const dataPPKSDetail = {}
 
   const jumlahPPKSByDesa = {}
-  ALL_WARGA.forEach(w => {
-    jumlahPPKSByDesa[w.desa] = (jumlahPPKSByDesa[w.desa] || 0) + 1
+  const jumlahPPKSByKecamatan = {}
+  statistikDesa.forEach((row) => {
+    const d = row.desa || ''
+    const k = row.kecamatan || ''
+    jumlahPPKSByDesa[d] = (jumlahPPKSByDesa[d] || 0) + (row.total_ppks || 0)
+    jumlahPPKSByKecamatan[k] = (jumlahPPKSByKecamatan[k] || 0) + (row.total_ppks || 0)
+    if (k && row.kategori) {
+      if (!dataPPKSDetail[k]) dataPPKSDetail[k] = {}
+      Object.entries(row.kategori).forEach(([nama, cnt]) => {
+        dataPPKSDetail[k][nama] = (dataPPKSDetail[k][nama] || 0) + cnt
+      })
+    }
   })
 
   useEffect(() => {
@@ -339,12 +343,6 @@ function PPKSMapPage() {
         .filter(d => d.nama)
     : []
 
-  const jumlahPPKSByKecamatan = {}
-  kecamatanDariGeoJSON.forEach(kec => { jumlahPPKSByKecamatan[kec] = 0 })
-  ALL_WARGA.forEach(w => {
-    if (jumlahPPKSByKecamatan[w.kecamatan] !== undefined)
-      jumlahPPKSByKecamatan[w.kecamatan] += 1
-  })
   const totalPPKS = Object.values(jumlahPPKSByKecamatan).reduce((a, b) => a + b, 0)
 
   const handleFeatureClick = (feature, map, ppksByDesa) => {

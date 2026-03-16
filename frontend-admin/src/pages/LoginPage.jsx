@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import logoBoyolali from '../assets/logo-boyolali.png'
 import heroBackground from '../assets/bg-dinsos.jpeg'
-
-const VALID_USER = 'admin'
-const VALID_PASS = 'dinsos123'
+import { api } from '../api'
 
 export default function LoginPage({ onLogin }) {
   const [username, setUsername] = useState('')
@@ -11,21 +9,21 @@ export default function LoginPage({ onLogin }) {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     setError('')
     if (!username || !password) {
       setError('Nama pengguna dan kata sandi wajib diisi.')
       return
     }
     setLoading(true)
-    setTimeout(() => {
-      if (username === VALID_USER && password === VALID_PASS) {
-        onLogin()
-      } else {
-        setError('Nama pengguna atau kata sandi salah.')
-        setLoading(false)
-      }
-    }, 600)
+    try {
+      await api.login(username, password)
+      onLogin()
+    } catch (err) {
+      setError(err.body?.detail || err.message || 'Nama pengguna atau kata sandi salah.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   const handleKeyDown = (e) => {
