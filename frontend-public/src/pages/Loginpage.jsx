@@ -1,48 +1,41 @@
 import { useState } from 'react'
 import logoBoyolali from '../assets/logo-boyolali.png'
 import heroBackground from '../assets/bg-dinsos.jpeg'
-import { useLocation, useNavigate } from "react-router-dom"
-
-const VALID_USER = 'admin'
-const VALID_PASS = 'dinsos12345'
+import { useNavigate, useLocation } from 'react-router-dom'
+import { api } from '../api'
 
 export default function LoginPage({ onLogin }) {
   const navigate = useNavigate()
   const location = useLocation()
 
+  // Ambil param desa dari URL login, contoh: /login?desa=Teras
   const params = new URLSearchParams(location.search)
-  const desa = params.get("desa")
-  const [username, setUsername] = useState('')
+  const desa = params.get('desa')
+
+  const [nip, setNip] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
   const handleSubmit = () => {
     setError('')
-
-    if (!username || !password) {
-      setError('Nama pengguna dan kata sandi wajib diisi.')
+    if (!nip || !password) {
+      setError('NIP dan kata sandi wajib diisi.')
       return
     }
-
     setLoading(true)
-
-    setTimeout(() => {
-      if (username === VALID_USER && password === VALID_PASS) {
-
-        onLogin()
-
-        if (desa) {
-          navigate(`/DataWarga?desa=${encodeURIComponent(desa)}`)
-        } else {
-          navigate(`/DataWarga`)
-        }
-
+    api.login(nip, password).then(() => {
+      onLogin()
+      // Teruskan desa ke halaman data-warga
+      if (desa) {
+        navigate(`/data-warga?desa=${encodeURIComponent(desa)}`)
       } else {
-        setError('Nama pengguna atau kata sandi salah.')
-        setLoading(false)
+        navigate('/data-warga')
       }
-    }, 600)
+    }).catch((err) => {
+      setError(err.body?.detail || err.message || 'NIP atau kata sandi salah.')
+      setLoading(false)
+    })
   }
 
   const handleKeyDown = (e) => {
@@ -63,15 +56,13 @@ export default function LoginPage({ onLogin }) {
       padding: '24px 16px',
       boxSizing: 'border-box',
     }}>
-      {/* Overlay */}
       <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.34)', zIndex: 0 }} />
 
-      {/* Logo + judul */}
       <div style={{ position: 'relative', zIndex: 1, textAlign: 'center', color: '#fff' }}>
         <img
           src={logoBoyolali}
           alt="Lambang Kabupaten Boyolali"
-          style={{ width: 'clamp(72px, 18vw, 110px)', height: 'auto', marginBottom: '1rem', display: 'block', margin: '0 auto 1rem' }}
+          style={{ width: 'clamp(72px, 18vw, 110px)', height: 'auto', display: 'block', margin: '0 auto 1rem' }}
         />
         <h1 style={{ margin: 0, fontWeight: 700, fontSize: 'clamp(1.3rem, 5vw, 1.9rem)', letterSpacing: 1 }}>
           DINAS SOSIAL
@@ -81,7 +72,6 @@ export default function LoginPage({ onLogin }) {
         </p>
       </div>
 
-      {/* Card login */}
       <div style={{
         position: 'relative',
         zIndex: 1,
@@ -106,12 +96,8 @@ export default function LoginPage({ onLogin }) {
           LOGIN
         </h2>
 
-        {/* Input username */}
         <div style={{ position: 'relative', marginBottom: '1rem' }}>
-          <span style={{
-            position: 'absolute', left: '0.85rem', top: '50%',
-            transform: 'translateY(-50%)', color: '#aaa', display: 'flex',
-          }}>
+          <span style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: '#aaa', display: 'flex' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
               <circle cx="12" cy="7" r="4"/>
@@ -119,9 +105,9 @@ export default function LoginPage({ onLogin }) {
           </span>
           <input
             type="text"
-            placeholder="Nama Pengguna"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            placeholder="NIP"
+            value={nip}
+            onChange={(e) => setNip(e.target.value)}
             onKeyDown={handleKeyDown}
             style={{
               width: '100%', padding: '0.75rem 0.85rem 0.75rem 2.4rem',
@@ -132,12 +118,8 @@ export default function LoginPage({ onLogin }) {
           />
         </div>
 
-        {/* Input password */}
         <div style={{ position: 'relative', marginBottom: '1rem' }}>
-          <span style={{
-            position: 'absolute', left: '0.85rem', top: '50%',
-            transform: 'translateY(-50%)', color: '#aaa', display: 'flex',
-          }}>
+          <span style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: '#aaa', display: 'flex' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
               <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
@@ -158,14 +140,12 @@ export default function LoginPage({ onLogin }) {
           />
         </div>
 
-        {/* Pesan error */}
         {error && (
           <p style={{ color: '#fff', fontSize: '0.85rem', margin: '0 0 0.75rem', textAlign: 'center' }}>
             {error}
           </p>
         )}
 
-        {/* Tombol kirim — full width di mobile, partial di desktop */}
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.25rem' }}>
           <button
             onClick={handleSubmit}

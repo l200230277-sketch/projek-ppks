@@ -1,9 +1,3 @@
-/* ═══════════════════════════════════════════════════════
-   APP.CSS — Dinas Sosial Boyolali
-   (cleaned: unused rules removed, inline styles extracted)
-   ═══════════════════════════════════════════════════════ */
-
-/* ── Base Layout ──────────────────────────────────────── */
 .page {
   min-height: 100vh;
   display: flex;
@@ -42,7 +36,6 @@ main {
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.99);
 }
 
-/* ── Site Header ──────────────────────────────────────── */
 .site-header {
   position: fixed;
   inset-inline: 0;
@@ -76,7 +69,6 @@ main {
   gap: 18px;
 }
 
-/* ── Site Footer ──────────────────────────────────────── */
 .site-footer {
   padding: 20px;
   text-align: center;
@@ -87,7 +79,6 @@ main {
     #1C2C37, transparent 25%;
 }
 
-/* ── Brand / Nav ──────────────────────────────────────── */
 .brand-mini {
   display: flex;
   align-items: center;
@@ -240,12 +231,11 @@ main {
   border-color: rgba(255, 255, 255, 0.85);
 }
 
-/* ── Hero (Home.jsx) ──────────────────────────────────── */
 .hero-section {
   position: relative;
   background-position: center 50%;
   background-repeat: no-repeat;
-  background-size: 100% auto;
+  background-size: cover;
 }
 
 .hero-overlay {
@@ -261,21 +251,19 @@ main {
   align-items: center;
   justify-content: center;
   gap: 76px;
-}
-
-.hero-content--home {
-  grid-template-columns: minmax(0, 3.2fr) minmax(0, 3.2fr);
+  flex-wrap: wrap;
 }
 
 .hero-logos-block {
   display: flex;
   align-items: center;
   gap: 20px;
+  flex-shrink: 0;
 }
 
 .hero-logo-left {
-  width: 160px;
-  height: 195px;
+  width: clamp(80px, 15vw, 160px);
+  height: auto;
   border-radius: 18px;
   background: transparent;
   box-shadow: none;
@@ -287,8 +275,8 @@ main {
 }
 
 .hero-logo-center {
-  width: 160px;
-  height: 195px;
+  width: clamp(70px, 13vw, 160px);
+  height: auto;
   border-radius: 10px;
   border: none;
   background: transparent;
@@ -301,11 +289,12 @@ main {
 }
 
 .hero-divider {
-  width: 18px;
-  height: 195px;
+  width: clamp(8px, 1.5vw, 18px);
+  height: clamp(100px, 20vw, 195px);
   background: #ffffff;
   border-radius: 800px;
   margin-top: -52px;
+  flex-shrink: 0;
 }
 
 .hero-title-block {
@@ -316,15 +305,15 @@ main {
 
 .hero-main-title {
   margin: 0;
-  font-size: 3.7rem;
+  font-size: clamp(1.6rem, 5vw, 3.7rem);
   line-height: 1.25;
   font-weight: 900;
   color: #ffffff;
-  height: 285px;
+  height: auto;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.99);
+  text-align: left;
 }
 
-/* ── Login ────────────────────────────────────────────── */
 .login-page {
   min-height: 100vh;
   background-size: cover;
@@ -451,7 +440,6 @@ main {
   cursor: not-allowed;
 }
 
-/* ── PPKS Map Page ────────────────────────────────────── */
 .ppksmap-section {
   min-height: 100vh;
   background-size: cover;
@@ -498,7 +486,6 @@ main {
   padding: 0 12px;
 }
 
-/* Peta */
 .ppksmap-map-card {
   border-radius: 16px;
   background: radial-gradient(circle at top left, rgba(79, 141, 253, 0.28), transparent 60%), rgba(4, 18, 37, 0.98);
@@ -527,7 +514,6 @@ main {
   min-height: 240px;
 }
 
-/* Aside / Tabel Kecamatan */
 .ppksmap-aside {
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.18);
@@ -547,6 +533,7 @@ main {
 .ppksmap-aside.is-mobile {
   width: 100%;
   height: auto;
+  min-height: 340px;
 }
 
 .ppksmap-aside-header {
@@ -619,7 +606,7 @@ main {
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-top: none;
   border-radius: 0 0 10px 10px;
-  z-index: 999;
+  z-index: 9999;
   overflow: hidden;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
@@ -657,11 +644,17 @@ main {
   font-size: 0.72rem;
 }
 
-/* Tabel scroll */
 .ppksmap-table-scroll {
   flex: 1 1 0;
   overflow-y: auto;
   min-height: 0;
+}
+
+.ppksmap-aside.is-mobile .ppksmap-table-scroll {
+  flex: none;
+  max-height: 280px;
+  overflow-y: auto;
+  min-height: 120px;
 }
 
 .ppksmap-table {
@@ -709,7 +702,6 @@ main {
   color: rgba(255, 255, 255, 0.4);
 }
 
-/* ── Modal Data Warga (PPKSMapPage & DataWarga) ───────── */
 .modal-warga-backdrop {
   position: fixed;
   inset: 0;
@@ -859,7 +851,6 @@ main {
   color: salmon;
 }
 
-/* ── Data Warga Page (DataWarga.jsx) ─────────────────── */
 .datawarga-section {
   position: relative;
   min-height: 100vh;
@@ -902,9 +893,6 @@ main {
   gap: 10px;
 }
 
-/* DataWarga reuse modal-warga classes untuk tabel & search */
-
-/* ── PPKS Detail Modal ────────────────────────────────── */
 .ppks-detail-overlay {
   position: fixed;
   inset: 0;
@@ -1000,7 +988,6 @@ main {
   background: rgba(255, 255, 255, 0.07);
 }
 
-/* ── Kelola PPKS ──────────────────────────────────────── */
 .kelola-page {
   min-height: 100vh;
   background-size: cover;
@@ -1289,7 +1276,6 @@ main {
   align-items: center;
 }
 
-/* ── Excel Editor Modal ───────────────────────────────── */
 .editor-backdrop {
   position: fixed;
   inset: 0;
@@ -1611,7 +1597,6 @@ main {
   border: 1px solid rgba(255, 255, 255, 0.07);
 }
 
-/* ── Leaflet overrides ────────────────────────────────── */
 .leaflet-container {
   outline: none !important;
   border: none !important;
@@ -1633,7 +1618,6 @@ main {
   outline: none !important;
 }
 
-/* ── Responsive ───────────────────────────────────────── */
 @media (max-width: 900px) {
   .site-header-inner {
     gap: 12px;
@@ -1649,8 +1633,11 @@ main {
   }
 
   .hero-content {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
+    gap: 36px;
+  }
+
+  .hero-main-title {
+    font-size: clamp(2rem, 4vw, 3rem);
   }
 }
 
@@ -1681,11 +1668,31 @@ main {
     font-size: 0.66rem;
   }
 
-  .hero-content {
-    padding-inline: 16px;
-  }
-
   .section {
     padding-block: 64px;
+  }
+
+  .hero-content {
+    flex-direction: column;
+    gap: 24px;
+    text-align: center;
+    padding-inline: 20px;
+  }
+
+  .hero-divider {
+    display: none;
+  }
+
+  .hero-title-block {
+    justify-content: center;
+  }
+
+  .hero-main-title {
+    text-align: center;
+    font-size: clamp(1.5rem, 7vw, 2.2rem);
+  }
+
+  .hero-logos-block {
+    justify-content: center;
   }
 }

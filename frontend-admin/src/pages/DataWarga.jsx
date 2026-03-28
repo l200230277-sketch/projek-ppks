@@ -19,9 +19,28 @@ export default function DataWarga() {
       setLoading(true)
       setError(null)
       try {
-        const payload = await api.getPPKS({ desa: desa || undefined })
-        const results = payload.results ?? payload
-        setData(Array.isArray(results) ? results : [])
+        const all = []
+        let page = 1
+        for (;;) {
+          const payload = await api.getPPKSByDesa({ desa: desa || undefined, page })
+          const results = payload?.results ?? payload
+          if (Array.isArray(results)) all.push(...results)
+          const hasNext = Boolean(payload?.next)
+          if (!hasNext) break
+          page += 1
+        }
+        const mapped = all.map((row, idx) => ({
+          id: idx + 1,
+          nama: row.nama,
+          nik: row.nik,
+          jk: row.jenis_kelamin || '',
+          kode_pmks: row.kode_pm || '',
+          jenis_pmks: row.kategori || '',
+          kecamatan: row.kecamatan,
+          desa: row.desa,
+          alamat: row.alamat || '',
+        }))
+        setData(mapped)
       } catch (err) {
         setError("Gagal mengambil data. Coba refresh halaman.")
         console.error(err)
@@ -75,18 +94,22 @@ export default function DataWarga() {
         <div className="datawarga-toolbar">
           <input
             type="text"
-            placeholder="Search nama / NIK / alamat..."
+            placeholder="Cari..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="modal-warga-search"
           />
           <button onClick={downloadExcel} className="modal-warga-download-btn">
-            Download
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                              <polyline points="7 10 12 15 17 10" />
+                              <line x1="12" y1="15" x2="12" y2="3" />
+                            </svg>
           </button>
         </div>
 
         {loading && (
-          <p className="modal-warga-status modal-warga-loading">⏳ Memuat data...</p>
+          <p className="modal-warga-status modal-warga-loading">Memuat data...</p>
         )}
 
         {error && (

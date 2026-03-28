@@ -44,29 +44,33 @@ function ContactPage() {
 
         <div className="contact-grid">
           <div className="contact-card">
-            <div className="contact-icon contact-icon--phone">
-              <span>☎</span>
-            </div>
             <h3>Nomor Telepon</h3>
-            <p className="contact-main">(0276) 321047</p>
-          </div>
-
-          <div className="contact-card">
-            <div className="contact-icon contact-icon--address">
-              <span>📍</span>
-            </div>
-            <h3>Alamat</h3>
             <p className="contact-main">
-              Tegalarum, Kemiri, Kec. Mojosongo, Kabupaten Boyolali, Jawa Tengah 57311, Indonesia
+              <a href="tel:+62276321047" style={{ color: 'inherit', textDecoration: 'none', opacity: 0.85}}>
+                (0276) 321047
+              </a>
             </p>
           </div>
 
           <div className="contact-card">
-            <div className="contact-icon contact-icon--email">
-              <span>✉</span>
-            </div>
+            <h3>Alamat</h3>
+            <p className="contact-main">
+              <a href="https://maps.google.com/?q=Dinas+Sosial+Kabupaten+Boyolali"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: 'inherit', textDecoration: 'none', opacity: 0.85 }}>
+              Tegalarum, Kemiri, Kec. Mojosongo, Kabupaten Boyolali, Jawa Tengah 57311, Indonesia
+              </a>
+            </p>
+          </div>
+
+          <div className="contact-card">
             <h3>Email Resmi</h3>
-            <p className="contact-main">dinsos@boyolali.go.id</p>
+            <p className="contact-main">
+              <a href="mailto:dinsos@boyolali.go.id" style={{ color: 'inherit', textDecoration: 'none', opacity: 0.85 }}>
+                dinsos@boyolali.go.id
+              </a>
+            </p>
           </div>
         </div>
       </div>

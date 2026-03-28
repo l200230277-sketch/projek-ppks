@@ -6,6 +6,7 @@ import Home from './pages/Home.jsx'
 import PPKSMapPage from './pages/PPKSMapPage.jsx'
 import KelolaPPKSPage from './pages/KelolaPPKS.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import DataWarga from './pages/DataWarga.jsx'
 import logoBoyolali from './assets/logo-boyolali.png'
 import heroBackground from './assets/bg-dinsos.jpeg'
 
@@ -106,6 +107,7 @@ function App() {
         <Routes>
           <Route path="/" element={<ProtectedRoute isLoggedIn={isLoggedIn}><Home heroTransform={heroTransform} /></ProtectedRoute>} />
           <Route path="/ppks" element={<ProtectedRoute isLoggedIn={isLoggedIn}><PPKSMapPage /></ProtectedRoute>} />
+          <Route path="/data-warga" element={<ProtectedRoute isLoggedIn={isLoggedIn}><DataWarga /></ProtectedRoute>} />
           <Route path="/kelola-ppks" element={<ProtectedRoute isLoggedIn={isLoggedIn}><KelolaPPKSPage /></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

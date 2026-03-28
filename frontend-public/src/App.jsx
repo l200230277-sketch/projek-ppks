@@ -8,11 +8,10 @@ import ContactPage from './pages/ContactPage.jsx'
 import DataWarga from './pages/DataWarga.jsx'
 import logoBoyolali from './assets/logo-boyolali.png'
 import heroBackground from './assets/bg-dinsos.jpeg'
-import searchIcon from './assets/tombol-search.png'
+
 function App() {
   const [scrollY, setScrollY] = useState(0)
   const location = useLocation()
-  const hideHeader = location.pathname === "/DataWarga"
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -85,27 +84,6 @@ function App() {
             >
               Kontak
             </NavLink>
-            <div className="nav-search">
-              <input
-                type="text"
-                className="nav-search-input"
-                placeholder="Cari..."
-                aria-label="Cari data PPKS"
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    const value = event.currentTarget.value.trim()
-                    if (value) {
-                      navigate(`/ppks?search=${encodeURIComponent(value)}`)
-                    }
-                  }
-                }}
-              />
-              <img
-                src={searchIcon}
-                alt="Search"
-                className="nav-tombol-search"
-              />
-            </div>
           </nav>
         </div>
       </header>
@@ -116,7 +94,7 @@ function App() {
           <Route path="/ppks" element={<PPKSMapPage />} />
           <Route path="/kontak" element={<ContactPage />} />
           <Route path="/login" element={<Loginpage onLogin={() => {}} />} />
-          <Route path="/DataWarga" element={<DataWarga />} />
+          <Route path="/data-warga" element={<DataWarga />} />
         </Routes>
       </main>
 

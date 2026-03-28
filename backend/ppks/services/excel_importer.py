@@ -8,13 +8,12 @@ from django.db import transaction
 from ppks.models import PPKS, KategoriPPKS, PPKSKategori
 
 
-# Excel column name variants (normalize to our field names)
 COL_NIK = ['nik', 'NIK']
 COL_NAMA = ['nama', 'Nama', 'nama_lengkap']
 COL_JK = ['jns_kel', 'jenis_kelamin', 'jk', 'Jenis Kelamin']
-COL_ALAMAT = ['alamat', 'Alamat']
-COL_DESA = ['nm_desa', 'desa', 'Desa', 'nama_desa']
-COL_KEC = ['nm_kec', 'kecamatan', 'Kecamatan', 'nama_kec']
+COL_ALAMAT = ['alamat_lengkap', 'Alamat']
+COL_DESA = ['nmdesa', 'desa', 'Desa', 'nama_desa']
+COL_KEC = ['nmkec', 'kecamatan', 'Kecamatan', 'nama_kec']
 COL_KODE_PM = ['kode_pm', 'kode_pmks', 'Kode PMKS']
 COL_JENIS_PM = ['jenis_pm', 'jenis_pmks', 'Jenis PMKS', 'jenis_pmks']
 
@@ -39,9 +38,11 @@ def _get(row, col):
     return _normalize_str(val)
 
 
-def import_excel(file_or_path, batch_size=5000):
+def import_excel(file_or_path, batch_size=5000, upload_id=None):
     """
     Read Excel and import PPKS + categories.
+    upload_id: pk of UploadHistory — assigned to every newly created PPKS
+               so that deleting the UploadHistory can cascade-delete its PPKS.
     Returns dict: { 'created': int, 'updated': int, 'relations': int, 'errors': list }.
     """
     if hasattr(file_or_path, 'read'):
@@ -49,7 +50,7 @@ def import_excel(file_or_path, batch_size=5000):
     else:
         df = pd.read_excel(file_or_path, engine='openpyxl')
 
-    # Normalize column names: strip and try common variants
+  
     df.columns = [str(c).strip() for c in df.columns]
     row_columns = list(df.columns)
 
@@ -70,10 +71,8 @@ def import_excel(file_or_path, batch_size=5000):
     relations_added = 0
     errors = []
 
-    # Collect unique (nik) -> PPKS data row
-    # and (nik, kode_pm) -> (kode_pm, nama_kategori) for categories
     ppks_by_nik = {}
-    categories_by_nik = {}  # nik -> set of (kode_pm, nama_kategori)
+    categories_by_nik = {} 
 
     for idx, row in df.iterrows():
         nik_raw = _get(row, col_nik)
@@ -101,7 +100,6 @@ def import_excel(file_or_path, batch_size=5000):
                 'kecamatan': kec,
             }
         else:
-            # Keep first non-empty values if we see same NIK again
             cur = ppks_by_nik[nik]
             if nama and not cur.get('nama'):
                 cur['nama'] = nama
@@ -120,42 +118,79 @@ def import_excel(file_or_path, batch_size=5000):
             categories_by_nik[nik].add((kode_pm or 'UNKNOWN', jenis_pm or 'Lainnya'))
 
     with transaction.atomic():
-        existing_niks = set(
-            PPKS.objects.filter(nik__in=list(ppks_by_nik.keys())).values_list('nik', flat=True)
-        )
+        existing = {
+            p.nik: p
+            for p in PPKS.objects.filter(nik__in=list(ppks_by_nik.keys()))
+        }
+        existing_niks = set(existing.keys())
         to_create = []
         to_update = []
 
         for nik, data in ppks_by_nik.items():
-            if nik in existing_niks:
-                continue
-            to_create.append(
-                PPKS(
-                    nik=data['nik'],
-                    nama=data['nama'][:255],
-                    jenis_kelamin=data['jenis_kelamin'][:50],
-                    alamat=data['alamat'],
-                    desa=data['desa'][:255],
-                    kecamatan=data['kecamatan'][:255],
+            if nik not in existing_niks:
+                to_create.append(
+                    PPKS(
+                        nik=data['nik'],
+                        nama=data['nama'][:255],
+                        jenis_kelamin=data['jenis_kelamin'][:50],
+                        alamat=data['alamat'],
+                        desa=data['desa'][:255],
+                        kecamatan=data['kecamatan'][:255],
+                        upload_id=upload_id, 
+                    )
                 )
+                continue
+
+            obj = existing.get(nik)
+            if not obj:
+                continue
+            new_nama = data['nama'][:255]
+            new_jk = data['jenis_kelamin'][:50]
+            new_alamat = data['alamat']
+            new_desa = data['desa'][:255]
+            new_kec = data['kecamatan'][:255]
+            changed = (
+                (new_nama and obj.nama != new_nama) or
+                (new_jk and (obj.jenis_kelamin or '') != new_jk) or
+                (new_alamat and (obj.alamat or '') != new_alamat) or
+                (new_desa and (obj.desa or '') != new_desa) or
+                (new_kec and (obj.kecamatan or '') != new_kec)
             )
+            if changed:
+                if new_nama:
+                    obj.nama = new_nama
+                if new_jk:
+                    obj.jenis_kelamin = new_jk
+                if new_alamat:
+                    obj.alamat = new_alamat
+                if new_desa:
+                    obj.desa = new_desa
+                if new_kec:
+                    obj.kecamatan = new_kec
+                to_update.append(obj)
 
         if to_create:
             PPKS.objects.bulk_create(to_create, batch_size=batch_size)
             created = len(to_create)
 
-        # PPKS id by nik (includes newly created)
+        if to_update:
+            PPKS.objects.bulk_update(
+                to_update,
+                fields=['nama', 'jenis_kelamin', 'alamat', 'desa', 'kecamatan'],
+                batch_size=batch_size,
+            )
+            updated = len(to_update)
+
         ppks_id_by_nik = dict(
             PPKS.objects.filter(nik__in=ppks_by_nik.keys()).values_list('nik', 'id')
         )
 
-        # Get or create KategoriPPKS
         all_categories = set()
         for nik, cats in categories_by_nik.items():
             for kode, nama in cats:
                 all_categories.add((kode, nama))
 
-        kategori_map = {}  # (kode_pm, nama_kategori) -> KategoriPPKS
+        kategori_map = {}
         for kode_pm, nama_kategori in all_categories:
             kat, _ = KategoriPPKS.objects.get_or_create(
                 kode_pm=kode_pm or 'UNKNOWN',
@@ -167,7 +202,6 @@ def import_excel(file_or_path, batch_size=5000):
             kat.nama_kategori = nama_kategori or kat.nama_kategori
             kategori_map[(kode_pm or 'UNKNOWN', nama_kategori or 'Lainnya')] = kat
 
-        # Create PPKSKategori relations (avoid duplicates)
         existing_pairs = set(
             PPKSKategori.objects.filter(
                 ppks_id__in=ppks_id_by_nik.values()
@@ -197,5 +231,6 @@ def import_excel(file_or_path, batch_size=5000):
         'created': created,
         'updated': updated,
         'relations': relations_added,
+        'total_rows': int(len(df.index)),
         'errors': errors,
     }

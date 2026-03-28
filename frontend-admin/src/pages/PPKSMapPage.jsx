@@ -1,23 +1,13 @@
 import { MapContainer, TileLayer, GeoJSON, useMap } from 'react-leaflet'
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef, useMemo } from 'react'
 import { useLocation } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import L from 'leaflet'
 import * as XLSX from 'xlsx'
 import heroBackground from '../assets/bg-dinsos.jpeg'
 import { api } from '../api'
 
 const BOYOLALI_CENTER = [-7.5299, 110.5955]
-
-const JENIS_PPKS = [
-  'Anak Terlantar',
-  'Lansia Terlantar',
-  'Disabilitas',
-  'Fakir Miskin',
-  'Anak Jalanan',
-  'Korban NAPZA',
-  'Gelandangan',
-  'Pengemis',
-]
 
 function ModalDataWarga({ desa, onClose }) {
   const [search, setSearch] = useState('')
@@ -79,7 +69,6 @@ function ModalDataWarga({ desa, onClose }) {
         position: 'absolute', inset: 0,
         background: 'rgba(0,0,0,0.4)', zIndex: 1,
       }} />
-
       <div style={{
         position: 'relative', zIndex: 2,
         color: '#fbfeff', textAlign: 'center',
@@ -95,19 +84,16 @@ function ModalDataWarga({ desa, onClose }) {
             }}
           >✕ Tutup</button>
         </div>
-
         <h2 style={{ position: 'relative', top: '0px', marginBottom: '12px' }}>
           Data Warga Desa {desa}
         </h2>
-
         {loading && (
           <p style={{ position: 'relative', marginBottom: '12px' }}>Memuat data...</p>
         )}
-
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '20px', gap: '10px' }}>
           <input
             type="text"
-            placeholder="Search nama / NIK / alamat..."
+            placeholder="Cari...."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{
@@ -124,7 +110,6 @@ function ModalDataWarga({ desa, onClose }) {
             }}
           >Download</button>
         </div>
-
         <div style={{
           maxHeight: '500px', overflowY: 'auto', overflowX: 'auto',
           marginTop: '10px', borderRadius: '8px',
@@ -171,7 +156,7 @@ function ModalDataWarga({ desa, onClose }) {
   )
 }
 
-function FlyAndPopup({ desaGeojson, desaTarget, jumlahPPKSByDesa, onHighlight, onJumlahClick }) {
+function FlyAndPopup({ desaGeojson, desaTarget, jumlahPPKSByDesaRef, onHighlight, onJumlahClick }) {
   const map = useMap()
   useEffect(() => {
     if (!desaGeojson || !desaTarget) return
@@ -186,7 +171,7 @@ function FlyAndPopup({ desaGeojson, desaTarget, jumlahPPKSByDesa, onHighlight, o
     setTimeout(() => {
       const namaDesa = feature.properties?.NAME_4 || 'Desa'
       const kecamatan = feature.properties?.NAME_3 || 'Kecamatan'
-      const jumlah = jumlahPPKSByDesa[namaDesa] ?? 0
+      const jumlah = jumlahPPKSByDesaRef.current[namaDesa.toLowerCase()] ?? 0
       L.popup()
         .setLatLng(center)
         .setContent(`
@@ -200,7 +185,6 @@ function FlyAndPopup({ desaGeojson, desaTarget, jumlahPPKSByDesa, onHighlight, o
         `)
         .openOn(map)
       onHighlight(feature)
-
       setTimeout(() => {
         const btn = document.querySelector('.jumlah-link')
         if (btn) {
@@ -211,7 +195,7 @@ function FlyAndPopup({ desaGeojson, desaTarget, jumlahPPKSByDesa, onHighlight, o
         }
       }, 300)
     }, 1800)
-  }, [desaTarget, desaGeojson, map, jumlahPPKSByDesa, onHighlight, onJumlahClick])
+  }, [desaTarget, desaGeojson, map, jumlahPPKSByDesaRef, onHighlight, onJumlahClick])
   return null
 }
 
@@ -244,7 +228,7 @@ function FlyToSearch({ data, searchTerm }) {
   return null
 }
 
-function GeoJSONWithClick({ data, jumlahPPKSByDesa, onFeatureClick }) {
+function GeoJSONWithClick({ data, jumlahPPKSByDesaRef, onFeatureClick }) {
   const map = useMap()
   return (
     <GeoJSON
@@ -260,7 +244,7 @@ function GeoJSONWithClick({ data, jumlahPPKSByDesa, onFeatureClick }) {
         )
         layer.on('mouseover', () => { layer.setStyle({ weight: 2.5, fillOpacity: 0.8 }); layer.bringToFront() })
         layer.on('mouseout', () => { layer.setStyle({ weight: 1.5, fillOpacity: 0.6 }) })
-        layer.on('click', () => { onFeatureClick(_feature, map, jumlahPPKSByDesa) })
+        layer.on('click', () => { onFeatureClick(_feature, map, jumlahPPKSByDesaRef) })
       }}
     />
   )
@@ -277,10 +261,44 @@ function PPKSMapPage() {
   const [isMobile, setIsMobile] = useState(window.innerWidth < 900)
   const [selectedKecamatan, setSelectedKecamatan] = useState(null)
   const [modalDesaWarga, setModalDesaWarga] = useState(null)
+  const navigate = useNavigate()
+
+  const jumlahPPKSByDesaRef = useRef({})
+
+  const { jumlahPPKSByDesa, jumlahPPKSByKecamatan, dataPPKSDetail, totalPPKS, jenisPPKSList } = useMemo(() => {
+    const byDesa = {}
+    const byKec = {}
+    const detail = {}
+    const kategoriSet = new Set()
+
+    statistikDesa.forEach((row) => {
+      const d = (row.desa || '').trim().toLowerCase()
+      const k = (row.kecamatan || '').trim().toLowerCase()
+
+      if (d) byDesa[d] = (byDesa[d] || 0) + (row.total_ppks || 0)
+      if (k) byKec[k] = (byKec[k] || 0) + (row.total_ppks || 0)
+
+      if (k && row.kategori) {
+        if (!detail[k]) detail[k] = {}
+        Object.entries(row.kategori).forEach(([nama, cnt]) => {
+          detail[k][nama] = (detail[k][nama] || 0) + cnt
+          kategoriSet.add(nama)
+        })
+      }
+    })
+
+    return {
+      jumlahPPKSByDesa: byDesa,
+      jumlahPPKSByKecamatan: byKec,
+      dataPPKSDetail: detail,
+      totalPPKS: Object.values(byKec).reduce((a, b) => a + b, 0),
+      jenisPPKSList: [...kategoriSet].sort(),
+    }
+  }, [statistikDesa])
 
   useEffect(() => {
-    api.getStatistikDesa().then(setStatistikDesa).catch(() => setStatistikDesa([]))
-  }, [])
+    jumlahPPKSByDesaRef.current = jumlahPPKSByDesa
+  }, [jumlahPPKSByDesa])
 
   const highlightLayerRef = useRef(null)
   const location = useLocation()
@@ -289,22 +307,9 @@ function PPKSMapPage() {
   const mapRef = useRef(null)
   const inputRef = useRef(null)
 
-  const dataPPKSDetail = {}
-
-  const jumlahPPKSByDesa = {}
-  const jumlahPPKSByKecamatan = {}
-  statistikDesa.forEach((row) => {
-    const d = row.desa || ''
-    const k = row.kecamatan || ''
-    jumlahPPKSByDesa[d] = (jumlahPPKSByDesa[d] || 0) + (row.total_ppks || 0)
-    jumlahPPKSByKecamatan[k] = (jumlahPPKSByKecamatan[k] || 0) + (row.total_ppks || 0)
-    if (k && row.kategori) {
-      if (!dataPPKSDetail[k]) dataPPKSDetail[k] = {}
-      Object.entries(row.kategori).forEach(([nama, cnt]) => {
-        dataPPKSDetail[k][nama] = (dataPPKSDetail[k][nama] || 0) + cnt
-      })
-    }
-  })
+  useEffect(() => {
+    api.getStatistikDesa().then(setStatistikDesa).catch(() => setStatistikDesa([]))
+  }, [])
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 900)
@@ -343,12 +348,10 @@ function PPKSMapPage() {
         .filter(d => d.nama)
     : []
 
-  const totalPPKS = Object.values(jumlahPPKSByKecamatan).reduce((a, b) => a + b, 0)
-
-  const handleFeatureClick = (feature, map, ppksByDesa) => {
+  const handleFeatureClick = (feature, map, ppksByDesaRef) => {
     const namaDesa = feature.properties?.NAME_4 || 'Desa'
     const kecamatan = feature.properties?.NAME_3 || 'Kecamatan'
-    const jumlah = ppksByDesa[namaDesa] ?? 0
+    const jumlah = ppksByDesaRef.current[namaDesa.toLowerCase()] ?? 0
 
     setHighlightFeature(feature)
     setSearchKec(namaDesa)
@@ -374,13 +377,12 @@ function PPKSMapPage() {
           </span>
         `)
         .openOn(map)
-
       setTimeout(() => {
         const btn = document.querySelector('.jumlah-link')
         if (btn) {
           btn.onclick = () => {
             map.closePopup()
-            setModalDesaWarga(namaDesa)
+            navigate(`/data-warga?desa=${encodeURIComponent(namaDesa)}`)
           }
         }
       }, 100)
@@ -426,7 +428,6 @@ function PPKSMapPage() {
     >
       <div className="ppksmap-overlay" />
 
-      {/* ── MODAL DATA WARGA ── */}
       {modalDesaWarga && (
         <ModalDataWarga
           desa={modalDesaWarga}
@@ -453,12 +454,20 @@ function PPKSMapPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {JENIS_PPKS.map((jenis, i) => (
-                    <tr key={i}>
-                      <td>{jenis}</td>
-                      <td>{dataPPKSDetail[selectedKecamatan]?.[jenis] || 0}</td>
+                  {jenisPPKSList.length === 0 ? (
+                    <tr>
+                      <td colSpan="2" style={{ padding: '1rem', textAlign: 'center', color: '#666' }}>
+                        Memuat kategori...
+                      </td>
                     </tr>
-                  ))}
+                  ) : (
+                    jenisPPKSList.map((jenis, i) => (
+                      <tr key={i}>
+                        <td>{jenis}</td>
+                        <td>{dataPPKSDetail[selectedKecamatan.toLowerCase()]?.[jenis] || 0}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -493,9 +502,9 @@ function PPKSMapPage() {
                   <FlyAndPopup
                     desaGeojson={desaGeojson}
                     desaTarget={desaTarget}
-                    jumlahPPKSByDesa={jumlahPPKSByDesa}
+                    jumlahPPKSByDesaRef={jumlahPPKSByDesaRef}
                     onHighlight={(feature) => setHighlightFeature(feature)}
-                    onJumlahClick={(namaDesa) => setModalDesaWarga(namaDesa)}
+                    onJumlahClick={(namaDesa) => navigate(`/data-warga?desa=${encodeURIComponent(namaDesa)}`)}
                   />
                   {highlightFeature && (
                     <HighlightLayer
@@ -513,7 +522,7 @@ function PPKSMapPage() {
                             return nama.toLowerCase().includes(searchTerm.toLowerCase())
                           }),
                     }}
-                    jumlahPPKSByDesa={jumlahPPKSByDesa}
+                    jumlahPPKSByDesaRef={jumlahPPKSByDesaRef}
                     onFeatureClick={handleFeatureClick}
                   />
                 </>
@@ -553,10 +562,10 @@ function PPKSMapPage() {
               </div>
               {showSuggestions && (
                 <div className="ppksmap-suggestions">
-                  <div className="ppksmap-suggestions-label">Desa — klik untuk ke peta</div>
+                  <div className="ppksmap-suggestions-label">klik untuk ke peta</div>
                   {suggestions.map((d, i) => (
                     <div key={i} className="ppksmap-suggestion-item" onMouseDown={() => handleSelectDesa(d)}>
-                      <span className="ppksmap-suggestion-name">📍 {d.nama}</span>
+                      <span className="ppksmap-suggestion-name"> {d.nama}</span>
                       <span className="ppksmap-suggestion-kec">Kec. {d.kecamatan}</span>
                     </div>
                   ))}
@@ -577,12 +586,12 @@ function PPKSMapPage() {
                     filteredKecamatan.map((kec, idx) => (
                       <tr key={idx} className={idx % 2 === 0 ? 'row-even' : 'row-odd'}>
                         <td
-                          style={{ cursor: 'pointer', color: '#0f1117', fontWeight: 600 }}
+                          style={{ cursor: 'pointer', color: '#e9e9e9', fontWeight: 600 }}
                           onClick={() => setSelectedKecamatan(kec)}
                         >
                           {kec}
                         </td>
-                        <td>{jumlahPPKSByKecamatan[kec]}</td>
+                        <td>{jumlahPPKSByKecamatan[kec.toLowerCase()] ?? 0}</td>
                       </tr>
                     ))
                   ) : kecamatanDariGeoJSON.length === 0 ? (

@@ -3,91 +3,122 @@ import { useEffect, useState, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import L from 'leaflet'
 import bgDinsos from '../assets/bg-dinsos.jpeg'
-import { getStatistikDesa } from '../api'
+import { api } from '../api'
 
 const BOYOLALI_CENTER = [-7.5299, 110.5955]
 
-function FlyToSearch({ data, searchTerm }) {
+function FlyAndPopup({ desaGeojson, desaTarget, jumlahPPKSByDesaRef, onHighlight, onJumlahClick }) {
   const map = useMap()
-
   useEffect(() => {
-    if (!data || !searchTerm) return
-
-    const filtered = data.features.filter((feature) => {
-      const desa = feature.properties?.NAME_4 || ''
-      const kec = feature.properties?.NAME_3 || ''
-
-      return (
-        desa.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        kec.toLowerCase().includes(searchTerm.toLowerCase())
-      )
-    })
-
-    if (filtered.length > 0) {
-      const layer = L.geoJSON({
-        type: 'FeatureCollection',
-        features: filtered,
-      })
-
-      map.flyToBounds(layer.getBounds(), {
-        duration: 1.5,
-        padding: [40, 40],
-      })
-
+    if (!desaGeojson || !desaTarget) return
+    const feature = desaGeojson.features.find((f) =>
+      (f.properties?.NAME_4 || '').toLowerCase() === desaTarget.toLowerCase()
+    )
+    if (!feature) return
+    const layer = L.geoJSON(feature)
+    const bounds = layer.getBounds()
+    const center = bounds.getCenter()
+    map.flyToBounds(bounds, { duration: 1.5, padding: [40, 40] })
+    setTimeout(() => {
+      const namaDesa = feature.properties?.NAME_4 || 'Desa'
+      const kecamatan = feature.properties?.NAME_3 || 'Kecamatan'
+      const jumlah = jumlahPPKSByDesaRef.current[namaDesa.toLowerCase()] ?? 0
+      L.popup()
+        .setLatLng(center)
+        .setContent(`
+          <strong>Desa:</strong> ${namaDesa}<br/>
+          <strong>Kecamatan:</strong> ${kecamatan}<br/>
+          <strong>Jumlah PPKS:</strong>
+          <span class="jumlah-link"
+            style="color:#0c6624;font-weight:bold;cursor:pointer;text-decoration:underline;">
+            ${jumlah} orang
+          </span>
+        `)
+        .openOn(map)
+      onHighlight(feature)
       setTimeout(() => {
-        map.eachLayer((l) => {
-          if (l.feature) {
-            const desa = l.feature.properties?.NAME_4 || ''
-
-            if (
-              desa.toLowerCase() === searchTerm.toLowerCase() // popup hanya kalau benar-benar desa
-            ) {
-              if (l.openPopup) l.openPopup()
-            }
+        const btn = document.querySelector('.jumlah-link')
+        if (btn) {
+          btn.onclick = () => {
+            map.closePopup()
+            onJumlahClick(namaDesa)
           }
-        })
-      }, 800)
-    }
-  }, [data, searchTerm, map])
-
+        }
+      }, 300)
+    }, 1800)
+  }, [desaTarget, desaGeojson, map, jumlahPPKSByDesaRef, onHighlight, onJumlahClick])
   return null
+}
+
+function HighlightLayer({ feature, onLayerReady }) {
+  const map = useMap()
+  useEffect(() => {
+    if (!feature) return
+    const layer = L.geoJSON(feature, {
+      style: { color: '#facc15', weight: 3.5, fillColor: '#facc15', fillOpacity: 0.25, dashArray: '6 4' },
+    }).addTo(map)
+    onLayerReady(layer)
+    return () => { map.removeLayer(layer) }
+  }, [feature, map, onLayerReady])
+  return null
+}
+
+function GeoJSONWithClick({ data, jumlahPPKSByDesaRef, onFeatureClick }) {
+  const map = useMap()
+  return (
+    <GeoJSON
+      key={data?.features?.length}
+      data={data}
+      style={() => ({ color: '#0c6624', weight: 1.5, fillColor: '#25d63f', fillOpacity: 0.6 })}
+      onEachFeature={(_feature, layer) => {
+        const namaDesa = _feature.properties?.NAME_4 || 'Desa'
+        const kecamatan = _feature.properties?.NAME_3 || 'Kecamatan'
+        layer.bindTooltip(
+          `<span style="font-size:0.8rem"><strong>${namaDesa}</strong><br/>Kec. ${kecamatan}</span>`,
+          { sticky: true, direction: 'top', offset: [0, -4] }
+        )
+        layer.on('mouseover', () => { layer.setStyle({ weight: 2.5, fillOpacity: 0.8 }); layer.bringToFront() })
+        layer.on('mouseout', () => { layer.setStyle({ weight: 1.5, fillOpacity: 0.6 }) })
+        layer.on('click', () => { onFeatureClick(_feature, map, jumlahPPKSByDesaRef) })
+      }}
+    />
+  )
 }
 
 function PPKSMapPage() {
   const [desaGeojson, setDesaGeojson] = useState(null)
   const [selectedKecamatan, setSelectedKecamatan] = useState(null)
-  const [selectedFeature, setSelectedFeature] = useState(null)
-  const [jumlahPPKSByKecamatan, setJumlahPPKSByKecamatan] = useState({}) 
+  const [highlightFeature, setHighlightFeature] = useState(null)
+  const [searchKec, setSearchKec] = useState('')
+  const [desaTarget, setDesaTarget] = useState(null)
+  const [suggestions, setSuggestions] = useState([])
+  const [showSuggestions, setShowSuggestions] = useState(false)
+  const [jumlahPPKSByKecamatan, setJumlahPPKSByKecamatan] = useState({})
   const [totalPPKS, setTotalPPKS] = useState(0)
+  const [jenisPPKSList, setJenisPPKSList] = useState([])
+  const [dataPPKSDetail, setDataPPKSDetail] = useState({})
+  const jumlahPPKSByDesaRef = useRef({})
+  const highlightLayerRef = useRef(null)
+  const mapRef = useRef(null)
+  const inputRef = useRef(null)
   const location = useLocation()
   const navigate = useNavigate()
   const queryParams = new URLSearchParams(location.search)
   const searchTerm = (queryParams.get('search') || '').trim()
-  const mapRef = useRef(null)
 
   useEffect(() => {
-  if (searchTerm) {
-    setSelectedFeature(null)
-  }
-}, [searchTerm])
-
-  useEffect(() => {
-  if (searchTerm) {
-    navigate(location.pathname, { replace: true })
-  }
-}, [])
+    if (searchTerm) navigate(location.pathname, { replace: true })
+  }, [searchTerm, navigate, location.pathname])
 
   useEffect(() => {
     const loadGeojson = async () => {
       try {
         let res = await fetch('/boyolali-desa.geojson')
-        if (!res.ok) {
-          res = await fetch('/data/boyolali-desa.geojson')
-        }
+        if (!res.ok) res = await fetch('/data/boyolali-desa.geojson')
         const data = await res.json()
         setDesaGeojson(data)
       } catch (err) {
-        console.error("Gagal memuat GeoJSON:", err)
+        console.error('Gagal memuat GeoJSON:', err)
         setDesaGeojson(null)
       }
     }
@@ -95,70 +126,149 @@ function PPKSMapPage() {
   }, [])
 
   useEffect(() => {
-    getStatistikDesa()
+    api.getStatistikDesa()
       .then((rows) => {
         const byKec = {}
+        const byDesa = {}
+        const detail = {}
+        const kategoriSet = new Set()
         rows.forEach((row) => {
-          const k = row.kecamatan || ''
-          byKec[k] = (byKec[k] || 0) + (row.total_ppks || 0)
+          const k = (row.kecamatan || '').trim().toLowerCase()
+          const d = (row.desa || '').trim().toLowerCase()
+          if (k) byKec[k] = (byKec[k] || 0) + (row.total_ppks || 0)
+          if (d) byDesa[d] = (byDesa[d] || 0) + (row.total_ppks || 0)
+          if (k && row.kategori) {
+            if (!detail[k]) detail[k] = {}
+            Object.entries(row.kategori).forEach(([nama, cnt]) => {
+              detail[k][nama] = (detail[k][nama] || 0) + cnt
+              kategoriSet.add(nama)
+            })
+          }
         })
+        jumlahPPKSByDesaRef.current = byDesa
         setJumlahPPKSByKecamatan(byKec)
+        setDataPPKSDetail(detail)
+        setTotalPPKS(Object.values(byKec).reduce((a, b) => a + b, 0))
+        if (kategoriSet.size > 0) setJenisPPKSList([...kategoriSet].sort())
       })
-      .catch(() => setJumlahPPKSByKecamatan({}))
+      .catch(() => {
+        setJumlahPPKSByKecamatan({})
+        setDataPPKSDetail({})
+      })
   }, [])
 
   useEffect(() => {
     if (!desaGeojson || !mapRef.current) return
     const geoLayer = L.geoJSON(desaGeojson)
-
-    mapRef.current.fitBounds(geoLayer.getBounds(), {
-      padding: [0,  0] 
-    })
+    mapRef.current.fitBounds(geoLayer.getBounds(), { padding: [0, 0] })
   }, [desaGeojson])
+
   const kecamatanDariGeoJSON = desaGeojson
-  ? Array.from(new Set(desaGeojson.features.map(f => f.properties?.NAME_3)))
-  : []
+    ? Array.from(new Set(desaGeojson.features.map(f => f.properties?.NAME_3)))
+    : []
 
-  useEffect(() => { 
-    const total = Object.values(jumlahPPKSByKecamatan).reduce( 
-      (sum, val) => sum + (val || 0), 0 )
-    setTotalPPKS(total)
-  }, [jumlahPPKSByKecamatan])
+  const desaDariGeoJSON = desaGeojson
+    ? desaGeojson.features
+        .map(f => ({ nama: f.properties?.NAME_4 || '', kecamatan: f.properties?.NAME_3 || '' }))
+        .filter(d => d.nama)
+    : []
 
-  const jenisPPKS = [
-    "Anak Terlantar",
-    "Lansia Terlantar",
-    "Disabilitas",
-    "Fakir Miskin",
-    "Anak Jalanan",
-    "Korban NAPZA",
-    "Gelandangan",
-    "Pengemis"
-  ]
+  const handleFeatureClick = (feature, map, ppksByDesaRef) => {
+    const namaDesa = feature.properties?.NAME_4 || 'Desa'
+    const kecamatan = feature.properties?.NAME_3 || 'Kecamatan'
+    const jumlah = ppksByDesaRef.current[namaDesa.toLowerCase()] ?? 0
 
-  const dataPPKSDetail = {}
+    setHighlightFeature(feature)
+    setSearchKec(namaDesa)
+    setDesaTarget(null)
+    setSuggestions([])
+    setShowSuggestions(false)
+
+    const geoLayer = L.geoJSON(feature)
+    const bounds = geoLayer.getBounds()
+    const center = bounds.getCenter()
+    map.flyToBounds(bounds, { duration: 1.2, padding: [40, 40] })
+
+    setTimeout(() => {
+      L.popup()
+        .setLatLng(center)
+        .setContent(`
+          <strong>Desa:</strong> ${namaDesa}<br/>
+          <strong>Kecamatan:</strong> ${kecamatan}<br/>
+          <strong>Jumlah PPKS:</strong>
+          <span class="jumlah-link"
+            style="color:#0c6624;font-weight:bold;cursor:pointer;text-decoration:underline;">
+            ${jumlah} orang
+          </span>
+        `)
+        .openOn(map)
+      setTimeout(() => {
+        const btn = document.querySelector('.jumlah-link')
+        if (btn) {
+          btn.onclick = () => {
+            map.closePopup()
+            navigate(`/login?desa=${encodeURIComponent(namaDesa)}`)
+          }
+        }
+      }, 100)
+    }, 1300)
+  }
+
+  const handleSearchChange = (e) => {
+    const val = e.target.value
+    setSearchKec(val)
+    setDesaTarget(null)
+    setHighlightFeature(null)
+    if (!val.trim()) { setSuggestions([]); setShowSuggestions(false); return }
+    const matchDesa = desaDariGeoJSON.filter(d => d.nama.toLowerCase().includes(val.toLowerCase())).slice(0, 6)
+    setSuggestions(matchDesa)
+    setShowSuggestions(matchDesa.length > 0)
+  }
+
+  const handleSelectDesa = (desa) => {
+    setSearchKec(desa.nama)
+    setDesaTarget(desa.nama)
+    setHighlightFeature(null)
+    setSuggestions([])
+    setShowSuggestions(false)
+  }
+
+  const handleReset = () => {
+    setSearchKec('')
+    setDesaTarget(null)
+    setHighlightFeature(null)
+    setSuggestions([])
+    setShowSuggestions(false)
+  }
+
+  const filteredKecamatan = kecamatanDariGeoJSON.filter(kec =>
+    kec.toLowerCase().includes(searchKec.toLowerCase())
+  )
+
   return (
     <section
       className="section section-alt"
       aria-labelledby="ppks-heading"
-      style={{ position: "relative", overflow: "hidden" }}
+      style={{ position: 'relative', overflow: 'hidden' }}
     >
       <div
         style={{
-          position: "absolute",
-          top: 0, left: 0, width: "100%", height: "100%",
+          position: 'absolute', top: 0, left: 0, width: '100%', height: '100%',
           backgroundImage: `url(${bgDinsos})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          filter: "blur(3px)",
-          transform: "scale(1.1)",
-          zIndex: 0,
-          pointerEvents: "none"
+          backgroundSize: 'cover', backgroundPosition: 'center',
+          filter: 'blur(3px)', transform: 'scale(1.1)',
+          zIndex: 0, pointerEvents: 'none',
         }}
       />
-      
+      <div
+        style={{
+          position: 'absolute', inset: 0,
+          background: 'rgba(0, 0, 0, 0.48)',
+          zIndex: 0, pointerEvents: 'none',
+        }}
+      />
 
-      <div className="section-inner" style={{ position: "relative", zIndex: 1 }}>
+      <div className="section-inner" style={{ position: 'relative', zIndex: 1 }}>
         <header className="section-header">
           <h2 id="ppks-heading" className="section-title">
             PETA SEBARAN DAFTAR PPKS KAB. BOYOLALI
@@ -167,45 +277,38 @@ function PPKSMapPage() {
 
         <div className="map-layout">
           {selectedKecamatan && (
-  <div className="ppks-detail-overlay">
+            <div className="ppks-detail-overlay" onClick={(e) => { if (e.target === e.currentTarget) setSelectedKecamatan(null) }}>
+              <div className="ppks-detail-card">
+                <div className="ppks-detail-header">
+                  <h3>Detail PPKS Kecamatan {selectedKecamatan}</h3>
+                  <button onClick={() => setSelectedKecamatan(null)}>✕</button>
+                </div>
+                <div className="ppks-table-scroll">
+                  <table className="ppks-detail-table">
+                    <thead>
+                      <tr>
+                        <th>Jenis PPKS</th>
+                        <th>Jumlah</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {jenisPPKSList.length === 0 ? (
+                        <tr><td colSpan="2" style={{ padding: '1rem', textAlign: 'center' }}>Memuat kategori...</td></tr>
+                      ) : (
+                        jenisPPKSList.map((jenis, i) => (
+                          <tr key={i}>
+                            <td>{jenis}</td>
+                            <td>{dataPPKSDetail[selectedKecamatan.toLowerCase()]?.[jenis] || 0}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
 
-    <div className="ppks-detail-card">
-
-      <div className="ppks-detail-header">
-        <h3>Detail PPKS Kecamatan {selectedKecamatan}</h3>
-        <button onClick={() => setSelectedKecamatan(null)}>✕</button>
-      </div>
-
-      <div className="ppks-table-scroll">
-        <table className="ppks-detail-table">
-
-          <thead>
-            <tr>
-              <th>Jenis PPKS</th>
-              <th>Jumlah</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {jenisPPKS.map((jenis, i) => {
-              const jumlah = dataPPKSDetail[selectedKecamatan]?.[jenis] || 0
-
-              return (
-                <tr key={i}>
-                  <td>{jenis}</td>
-                  <td>{jumlah}</td>
-                </tr>
-              )
-            })}
-          </tbody>
-
-        </table>
-      </div>
-
-    </div>
-
-  </div>
-)}
           <div className="map-card">
             <div className="map-surface map-surface--with-leaflet">
               <MapContainer
@@ -219,77 +322,28 @@ function PPKSMapPage() {
                   attribution="&copy; OpenStreetMap"
                   url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                 />
-
                 {desaGeojson && (
                   <>
-                    <FlyToSearch data={desaGeojson} searchTerm={searchTerm} />
-
-                    <GeoJSON
-                    data={{
-                      ...desaGeojson,
-                      features: !searchTerm
-                        ? desaGeojson.features
-                        : desaGeojson.features.filter((f) => {
-                            const desa = f.properties?.NAME_4 || ''
-                            const kec = f.properties?.NAME_3 || ''
-
-                            return (
-                              desa.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                              kec.toLowerCase().includes(searchTerm.toLowerCase())
-                            )
-                          }),
-                    }}
-                      style={(feature) => {
-                        const desa = feature.properties?.NAME_4?.toLowerCase() || ''
-                        const kec = feature.properties?.NAME_3?.toLowerCase() || ''
-
-                        const isClicked =
-                          selectedFeature &&
-                          selectedFeature.properties?.NAME_4 === feature.properties?.NAME_4
-
-                        const isSearchMatch =
-                          !selectedFeature &&
-                          searchTerm &&
-                          (
-                            desa.includes(searchTerm.toLowerCase()) ||
-                            kec.includes(searchTerm.toLowerCase())
-                          )
-
-                        return {
-                          color: '#0c6624',
-                          weight: (isClicked || isSearchMatch) ? 4 : 0.8,
-                          fillColor: '#25d63f',
-                          fillOpacity: 0.6,
-                        }
+                    <FlyAndPopup
+                      desaGeojson={desaGeojson}
+                      desaTarget={desaTarget}
+                      jumlahPPKSByDesaRef={jumlahPPKSByDesaRef}
+                      onHighlight={(feature) => setHighlightFeature(feature)}
+                      onJumlahClick={(namaDesa) => navigate(`/login?desa=${encodeURIComponent(namaDesa)}`)}
+                    />
+                    {highlightFeature && (
+                      <HighlightLayer
+                        feature={highlightFeature}
+                        onLayerReady={(layer) => { highlightLayerRef.current = layer }}
+                      />
+                    )}
+                    <GeoJSONWithClick
+                      data={{
+                        ...desaGeojson,
+                        features: desaGeojson.features,
                       }}
-                      onEachFeature={(feature, layer) => {
-                        const namaDesa = feature.properties?.NAME_4 || 'Desa'
-                        const kecamatan = feature.properties?.NAME_3 || 'Kecamatan'
-                        const jumlah = jumlahPPKSByKecamatan[kecamatan] ?? 0 // ambil jumlah dari tabel
-                        layer.bindPopup(`
-                          <strong>Desa:</strong> ${namaDesa} <br/>
-                          <strong>Kecamatan:</strong> ${kecamatan} <br/>
-                          <strong>Jumlah PPKS:</strong> 
-                          <span 
-                            class="jumlah-link" 
-                            style="color:#0c6624;font-weight:bold;cursor:pointer;text-decoration:underline;">
-                            ${jumlah}
-                          </span>
-                        `)
-                        layer.on("click", () => {
-                          setSelectedFeature(feature)
-                        })
-                        layer.on("popupopen", (e) => {
-                          const popupNode = e.popup.getElement()
-                          const btn = popupNode.querySelector(".jumlah-link")
-
-                          if (btn) {
-                            btn.onclick = () => {
-                              navigate(`/login?desa=${encodeURIComponent(namaDesa)}`)
-                            }
-                          }
-                        })
-                      }}
+                      jumlahPPKSByDesaRef={jumlahPPKSByDesaRef}
+                      onFeatureClick={handleFeatureClick}
                     />
                   </>
                 )}
@@ -300,33 +354,67 @@ function PPKSMapPage() {
           <aside className="ppks-table-card" aria-label="Tabel data PPKS">
             <div className="ppks-table-header">
               <h3>Data Wilayah per Kecamatan</h3>
-              <p>Total PPKS {totalPPKS}</p>
+              <p>Total PPKS: <strong>{totalPPKS.toLocaleString('id-ID')}</strong> orang</p>
             </div>
+
+            {/* Search bar dengan suggestions */}
+            <div className="ppksmap-search-wrap" style={{ margin: '8px 0' }}>
+              <div className={`ppksmap-search-bar${showSuggestions ? ' has-suggestions' : ''}`}>
+                <input
+                  ref={inputRef}
+                  type="text"
+                  placeholder="Cari kecamatan / desa..."
+                  value={searchKec}
+                  onChange={handleSearchChange}
+                  onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
+                  onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
+                  className="ppksmap-search-input"
+                />
+                {searchKec && (
+                  <button onClick={handleReset} className="ppksmap-search-clear">✕</button>
+                )}
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                  <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+              </div>
+              {showSuggestions && (
+                <div className="ppksmap-suggestions">
+                  <div className="ppksmap-suggestions-label">klik untuk ke peta</div>
+                  {suggestions.map((d, i) => (
+                    <div key={i} className="ppksmap-suggestion-item" onMouseDown={() => handleSelectDesa(d)}>
+                      <span className="ppksmap-suggestion-name">{d.nama}</span>
+                      <span className="ppksmap-suggestion-kec">Kec. {d.kecamatan}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
             <div className="ppks-table-wrapper">
               <table className="ppks-table">
                 <thead>
                   <tr>
                     <th>Kecamatan</th>
-                  <th>Jumlah</th>
+                    <th>Jumlah</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {kecamatanDariGeoJSON.length > 0 ? (
-                    kecamatanDariGeoJSON.map((kec, idx) => (
-                      <tr key={idx}>
+                  {filteredKecamatan.length > 0 ? (
+                    filteredKecamatan.map((kec, idx) => (
+                      <tr key={idx} className={idx % 2 === 0 ? 'row-even' : 'row-odd'}>
                         <td
-                          style={{ cursor: "pointer", color: "#0f1117", fontWeight: "600" }}
+                          style={{ cursor: 'pointer', color: '#e9e9e9', fontWeight: 600 }}
                           onClick={() => setSelectedKecamatan(kec)}
                         >
                           {kec}
                         </td>
-                        <td>{jumlahPPKSByKecamatan[kec] ?? 0}</td>
+                        <td>{jumlahPPKSByKecamatan[kec.toLowerCase().trim()] ?? 0}</td>
                       </tr>
-                    )) 
+                    ))
+                  ) : kecamatanDariGeoJSON.length === 0 ? (
+                    <tr><td colSpan="2" style={{ textAlign: 'center' }}>Memuat data...</td></tr>
                   ) : (
-                    <tr>
-                      <td colSpan="2" style={{ textAlign: 'center' }}>Memuat data...</td>
-                    </tr>
+                    <tr><td colSpan="2" style={{ textAlign: 'center' }}>Kecamatan tidak ditemukan</td></tr>
                   )}
                 </tbody>
               </table>

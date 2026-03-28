@@ -1,8 +1,8 @@
 import bgDinsos from '../assets/bg-dinsos.jpeg'
 import { useLocation, useNavigate } from "react-router-dom"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import * as XLSX from "xlsx"
-
+import { api } from '../api'
 
 export default function DataWarga() {
   const location = useLocation()
@@ -10,465 +10,168 @@ export default function DataWarga() {
   const desa = params.get("desa")
   const [search, setSearch] = useState("")
   const navigate = useNavigate()
-  console.log("Desa:", desa)
+  const [data, setData] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
 
-  const data = [
-    {
-      id: 1,
-      nama: "Budi Santoso menawan rupawan sekali",
-      nik: "3312345678900001",
-      jk: "Laki-laki",
-      kode_pmks: "PMKS01",
-      jenis_pmks: "Fakir Miskin",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Sokawoya rt 06/ rw 03, canden, sambi, boyolali"
-    },
-    {
-      id: 2,
-      nama: "Siti Aminah",
-      nik: "3312345678900002",
-      jk: "Perempuan",
-      kode_pmks: "PMKS02",
-      jenis_pmks: "Lansia Terlantar",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Jl. Melati No 5"
-    },
-   {
-      id: 3,
-      nama: "Budi Santoso",
-      nik: "3312345678900001",
-      jk: "Laki-laki",
-      kode_pmks: "PMKS01",
-      jenis_pmks: "Fakir Miskin",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Jl. Mawar No 10"
-    },
-    {
-      id: 4,
-      nama: "Siti Aminah",
-      nik: "3312345678900002",
-      jk: "Perempuan",
-      kode_pmks: "PMKS02",
-      jenis_pmks: "Lansia Terlantar",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Jl. Melati No 5"
-    },
-    {
-      id: 5,
-      nama: "Budi Santoso",
-      nik: "3312345678900001",
-      jk: "Laki-laki",
-      kode_pmks: "PMKS01",
-      jenis_pmks: "Fakir Miskin",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Jl. Mawar No 10"
-    },
-    {
-      id: 6,
-      nama: "Siti Aminah",
-      nik: "3312345678900002",
-      jk: "Perempuan",
-      kode_pmks: "PMKS02",
-      jenis_pmks: "Lansia Terlantar",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Jl. Melati No 5"
-    },
-    {
-      id: 7,
-      nama: "Budi Santoso",
-      nik: "3312345678900001",
-      jk: "Laki-laki",
-      kode_pmks: "PMKS01",
-      jenis_pmks: "Fakir Miskin",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Jl. Mawar No 10"
-    },
-    {
-      id: 8,
-      nama: "Siti Aminah",
-      nik: "3312345678900002",
-      jk: "Perempuan",
-      kode_pmks: "PMKS02",
-      jenis_pmks: "Lansia Terlantar",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Jl. Melati No 5"
-    },
-    {
-      id: 9,
-      nama: "Budi Santoso",
-      nik: "3312345678900001",
-      jk: "Laki-laki",
-      kode_pmks: "PMKS01",
-      jenis_pmks: "Fakir Miskin",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Jl. Mawar No 10"
-    },
-    {
-      id: 10,
-      nama: "Siti Aminah",
-      nik: "3312345678900002",
-      jk: "Perempuan",
-      kode_pmks: "PMKS02",
-      jenis_pmks: "Lansia Terlantar",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Jl. Melati No 5"
-    },
-    {
-      id: 11,
-      nama: "Budi Santoso",
-      nik: "3312345678900001",
-      jk: "Laki-laki",
-      kode_pmks: "PMKS01",
-      jenis_pmks: "Fakir Miskin",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Jl. Mawar No 10"
-    },
-    {
-      id: 12,
-      nama: "Siti Aminah",
-      nik: "3312345678900002",
-      jk: "Perempuan",
-      kode_pmks: "PMKS02",
-      jenis_pmks: "Lansia Terlantar",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Jl. Melati No 5"
-    },
-    {
-      id: 13,
-      nama: "Budi Santoso",
-      nik: "3312345678900001",
-      jk: "Laki-laki",
-      kode_pmks: "PMKS01",
-      jenis_pmks: "Fakir Miskin",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Jl. Mawar No 10"
-    },
-    {
-      id: 14,
-      nama: "Siti Aminah",
-      nik: "3312345678900002",
-      jk: "Perempuan",
-      kode_pmks: "PMKS02",
-      jenis_pmks: "Lansia Terlantar",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Jl. Melati No 5"
-    },
-    {
-      id: 15,
-      nama: "Budi Santoso",
-      nik: "3312345678900001",
-      jk: "Laki-laki",
-      kode_pmks: "PMKS01",
-      jenis_pmks: "Fakir Miskin",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Jl. Mawar No 10"
-    },
-    {
-      id: 16,
-      nama: "Siti Aminah",
-      nik: "3312345678900002",
-      jk: "Perempuan",
-      kode_pmks: "PMKS02",
-      jenis_pmks: "Lansia Terlantar",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Jl. Melati No 5"
-    },
-    {
-      id: 17,
-      nama: "Budi Santoso",
-      nik: "3312345678900001",
-      jk: "Laki-laki",
-      kode_pmks: "PMKS01",
-      jenis_pmks: "Fakir Miskin",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Jl. Mawar No 10"
-    },
-    {
-      id: 18,
-      nama: "Siti Aminah",
-      nik: "3312345678900002",
-      jk: "Perempuan",
-      kode_pmks: "PMKS02",
-      jenis_pmks: "Lansia Terlantar",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Jl. Melati No 5"
-    },
-    {
-      id: 19,
-      nama: "Budi Santoso",
-      nik: "3312345678900001",
-      jk: "Laki-laki",
-      kode_pmks: "PMKS01",
-      jenis_pmks: "Fakir Miskin",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Jl. Mawar No 10"
-    },
-    {
-      id: 20,
-      nama: "Siti Aminah",
-      nik: "3312345678900002",
-      jk: "Perempuan",
-      kode_pmks: "PMKS02",
-      jenis_pmks: "Lansia Terlantar",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Jl. Melati No 5"
-    },
-    {
-      id: 21,
-      nama: "Budi Santoso",
-      nik: "3312345678900001",
-      jk: "Laki-laki",
-      kode_pmks: "PMKS01",
-      jenis_pmks: "Fakir Miskin",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Jl. Mawar No 10"
-    },
-    {
-      id: 22,
-      nama: "Siti Aminah",
-      nik: "3312345678900002",
-      jk: "Perempuan",
-      kode_pmks: "PMKS02",
-      jenis_pmks: "Lansia Terlantar",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Jl. Melati No 5"
-    },
-    {
-      id: 23,
-      nama: "Budi Santoso",
-      nik: "3312345678900001",
-      jk: "Laki-laki",
-      kode_pmks: "PMKS01",
-      jenis_pmks: "Fakir Miskin",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Jl. Mawar No 10"
-    },
-    {
-      id: 24,
-      nama: "Siti Aminah",
-      nik: "3312345678900002",
-      jk: "Perempuan",
-      kode_pmks: "PMKS02",
-      jenis_pmks: "Lansia Terlantar",
-      kecamatan: "Sambi",
-      desa: "Canden",
-      alamat: "Jl. Melati No 5"
-    },
-  ]
+  useEffect(() => {
+    const token = api.getToken()
+    if (!token) {
+      navigate(`/login?desa=${encodeURIComponent(desa || '')}`)
+      return
+    }
 
-  const filtered = data
-    .filter(d => !desa || d.desa === desa)
-    .filter(d =>
-      d.nama.toLowerCase().includes(search.toLowerCase()) ||
-      d.nik.includes(search) ||
-      d.alamat.toLowerCase().includes(search.toLowerCase()) ||
-      d.jenis_pmks.toLowerCase().includes(search.toLowerCase()) 
-    )
+    // Kalau desa kosong/null, stop duluan
+    if (!desa) {
+      setError("Parameter desa tidak ditemukan.")
+      setLoading(false)
+      return
+    }
 
-  // 🔽 FUNGSI DOWNLOAD EXCEL
+    let cancelled = false
+    const run = async () => {
+      setLoading(true)
+      setError("")
+      try {
+        const all = []
+        let page = 1
+        const MAX_PAGES = 50 // safety guard biar gak infinite loop
+
+        while (page <= MAX_PAGES) {
+          const payload = await api.getPPKSByDesa({ desa, page })
+
+          // Debug — hapus kalau sudah confirmed working
+          console.log(`[DataWarga] Page ${page} response:`, payload)
+
+          // Handle 2 kemungkinan format response:
+          // 1. Array langsung  → [{ nama, nik, ... }, ...]
+          // 2. DRF pagination  → { count, next, previous, results: [...] }
+          const isPlainArray = Array.isArray(payload)
+          const results = isPlainArray ? payload : (payload?.results ?? [])
+
+          if (!Array.isArray(results) || results.length === 0) break
+
+          all.push(...results)
+
+          // Kalau plain array → tidak ada pagination, langsung stop
+          if (isPlainArray) break
+
+          // Kalau DRF pagination → cek field next
+          if (!payload?.next) break
+
+          page += 1
+        }
+
+        console.log(`[DataWarga] Total rows fetched: ${all.length}`)
+
+        const mapped = all.map((row, idx) => ({
+          id: idx + 1,
+          nama: row.nama,
+          nik: row.nik,
+          jk: row.jenis_kelamin || '',
+          kode_pmks: row.kode_pm || '',
+          jenis_pmks: row.kategori || '',
+          kecamatan: row.kecamatan,
+          desa: row.desa,
+          alamat: row.alamat || '',
+        }))
+
+        if (!cancelled) setData(mapped)
+      } catch (err) {
+        console.error('[DataWarga] Fetch error:', err)
+        if (!cancelled) {
+          if (err.status === 401) {
+            navigate(`/login?desa=${encodeURIComponent(desa || '')}`)
+            return
+          }
+          setError("Gagal mengambil data. Coba login ulang.")
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+
+    run()
+    return () => { cancelled = true }
+  }, [desa, navigate])
+
+  // Filter hanya berdasarkan search — tidak perlu filter desa lagi
+  // karena API sudah filter by desa
+  const filtered = data.filter(d =>
+    d.nama.toLowerCase().includes(search.toLowerCase()) ||
+    d.nik.includes(search) ||
+    d.alamat.toLowerCase().includes(search.toLowerCase()) ||
+    d.jenis_pmks.toLowerCase().includes(search.toLowerCase())
+  )
+
   const downloadExcel = () => {
     const worksheetData = filtered.map((d) => ({
-      ID: d.id,
-      Nama: d.nama,
-      NIK: d.nik,
-      "Jenis Kelamin": d.jk,
-      "Kode PMKS": d.kode_pmks,
-      "Jenis PMKS": d.jenis_pmks,
-      Kecamatan: d.kecamatan,
-      Desa: d.desa,
-      Alamat: d.alamat
+      ID: d.id, Nama: d.nama, NIK: d.nik,
+      "Jenis Kelamin": d.jk, "Kode PMKS": d.kode_pmks,
+      "Jenis PMKS": d.jenis_pmks, Kecamatan: d.kecamatan,
+      Desa: d.desa, Alamat: d.alamat
     }))
-
-    const worksheet = XLSX.utils.json_to_sheet(worksheetData)
-    const workbook = XLSX.utils.book_new()
-
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Data Warga")
-
-    XLSX.writeFile(workbook, `data_warga_${desa || "semua"}.xlsx`)
+    const ws = XLSX.utils.json_to_sheet(worksheetData)
+    const wb = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(wb, ws, "Data Warga")
+    XLSX.writeFile(wb, `data_warga_${desa || "semua"}.xlsx`)
   }
 
   return (
-    <section style={{ position: "relative", minHeight: "100vh", padding: "5px 40px" }}>
+    <section className="datawarga-section" style={{ paddingTop: '88px' }}>
+      <div className="datawarga-bg" style={{ backgroundImage: `url(${bgDinsos})` }} />
+      <div className="datawarga-overlay" />
 
-      {/* Background */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          backgroundImage: `url(${bgDinsos})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          filter: "blur(4px)",
-          transform: "scale(1.1)",
-          zIndex: 0
-        }}
-      />
+      <div className="datawarga-content">
+        <h2 className="datawarga-title">Data Warga Desa {desa}</h2>
 
-      {/* Overlay */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          background: "rgba(0,0,0,0.4)",
-          zIndex: 1
-        }}
-      />
-
-      {/* Content */}
-      <div style={{ position: "relative", zIndex: 2, color: "#fbfeff", textAlign: "center" }}>
-        <h2
-          style={{
-            position: "relative",
-            top: "20px",
-            fontSize: "29px",
-          }}
-        >
-          Data Penerima PPKS Desa {desa}
-        </h2>
-
-        {/* 🔽 TOMBOL DOWNLOAD */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "flex-end",
-            marginBottom: "20px",
-            gap: "10px"
-          }}
-        >
-
-          {/* SEARCH */}
+        <div className="datawarga-toolbar">
           <input
             type="text"
-            placeholder="Search nama / NIK / alamat..."
+            placeholder="Cari..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            style={{
-              padding: "10px",
-              borderRadius: "6px",
-              border: "none",
-              outline: "none",
-              width: "230px",
-              maxWidth: "100%",
-              backgroundColor: "#182229",
-              color: "#fff",
-            }}
+            className="datawarga-search"
           />
-
-          {/* DOWNLOAD */}
-          <button
-            onClick={downloadExcel}
-            style={{
-              padding: "10px 10px",
-              background: "#182229",
-              color: "white",
-              border: "none",
-              borderRadius: "6px",
-              cursor: "pointer"
-            }}
-          >
-            Download
-          </button>
-          {/* ❌ TOMBOL CLOSE / KEMBALI */}
-          <button
-            onClick={() => navigate("/ppks")} // Arahkan ke path /ppks
-            style={{
-              padding: "10px 15px",
-              backgroundColor: "#9d0808",
-              color: "white",
-              border: "none",
-              borderRadius: "6px",
-              cursor: "pointer",
-              fontWeight: "bold"
-            }}
-          >
-            Keluar
+          <button onClick={downloadExcel} className="modal-warga-download-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
           </button>
         </div>
-      {/* WRAPPER SCROLL */}
-      <div
-        style={{
-          maxHeight: "500px",
-          overflowY: "auto",
-          overflowX: "auto",
-          marginTop: "10px",
-          borderRadius: "8px"
-        }}
-      >
-        <table
-          style={{
-            width: "100%",
-            color: "black",
-            borderCollapse: "collapse",
-            boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
-            fontSize: "12px"
-          }}
-        >
-          <thead
-            style={{
-              background: "#6f7578",
-              color: "white",
-              position: "sticky",
-              top: 0,
-              borderTop: "2px solid #555"
-            }}
-          >
-            <tr style={{ borderTop: "2px solid #555"}}></tr>
+
+        {loading && <p>Memuat data...</p>}
+        {error && <p style={{ color: '#ff6b6b' }}>{error}</p>}
+        {!loading && !error && filtered.length === 0 && <p>Tidak ada data ditemukan.</p>}
+
+        <div className="datawarga-table-wrap">
+          <table className="datawarga-table">
+            <thead>
               <tr>
-                <th style={{ border: "1px solid #555", padding: "8px" }}>ID</th>
-                <th style={{ border: "1px solid #555", padding: "8px" }}>Nama</th>
-                <th style={{ border: "1px solid #555", padding: "8px" }}>NIK</th>
-                <th style={{ border: "1px solid #555", padding: "8px" }}>Jenis Kelamin</th>
-                <th style={{ border: "1px solid #555", padding: "8px" }}>Kode PMKS</th>
-                <th style={{ border: "1px solid #555", padding: "8px" }}>Jenis PMKS</th>
-                <th style={{ border: "1px solid #555", padding: "8px" }}>Kecamatan</th>
-                <th style={{ border: "1px solid #555", padding: "8px" }}>Desa</th>
-                <th style={{ border: "1px solid #555", padding: "8px" }}>Alamat</th>
+                {['ID','Nama','NIK','Jenis Kelamin','Kode PMKS','Jenis PMKS','Kecamatan','Desa','Alamat'].map(h => (
+                  <th key={h}>{h}</th>
+                ))}
               </tr>
             </thead>
-
-          <tbody style={{ background: "#acb0b3" }}>
-            {filtered.map((d) => (
-              <tr 
-                key={d.id}
-                onMouseEnter={(e) => e.currentTarget.style.background = "#9aa0a3"}
-                onMouseLeave={(e) => e.currentTarget.style.background = "#acb0b3"}>
-                <td style={{ border: "1px solid #555", padding: "8px" }}>{d.id}</td>
-                <td style={{ border: "1px solid #555", padding: "8px" }}>{d.nama}</td>
-                <td style={{ border: "1px solid #555", padding: "8px" }}>{d.nik}</td>
-                <td style={{ border: "1px solid #555", padding: "8px" }}>{d.jk}</td>
-                <td style={{ border: "1px solid #555", padding: "8px" }}>{d.kode_pmks}</td>
-                <td style={{ border: "1px solid #555", padding: "8px" }}>{d.jenis_pmks}</td>
-                <td style={{ border: "1px solid #555", padding: "8px" }}>{d.kecamatan}</td>
-                <td style={{ border: "1px solid #555", padding: "8px" }}>{d.desa}</td>
-                <td style={{ border: "1px solid #555", padding: "8px" }}>{d.alamat}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            <tbody>
+              {filtered.map((d) => (
+                <tr key={d.id}>
+                  <td>{d.id}</td>
+                  <td>{d.nama}</td>
+                  <td>{d.nik}</td>
+                  <td>{d.jk}</td>
+                  <td>{d.kode_pmks}</td>
+                  <td>{d.jenis_pmks}</td>
+                  <td>{d.kecamatan}</td>
+                  <td>{d.desa}</td>
+                  <td>{d.alamat}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   )
