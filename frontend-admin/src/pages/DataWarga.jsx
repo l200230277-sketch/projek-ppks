@@ -60,16 +60,11 @@ export default function DataWarga() {
   )
 
   const downloadExcel = () => {
-    const worksheetData = filtered.map((d) => ({
-      ID: d.id,
-      Nama: d.nama,
-      NIK: d.nik,
-      "Jenis Kelamin": d.jk,
-      "Kode PMKS": d.kode_pmks,
-      "Jenis PMKS": d.jenis_pmks,
-      Kecamatan: d.kecamatan,
-      Desa: d.desa,
-      Alamat: d.alamat
+    const worksheetData = filtered.map((d, index) => ({
+      ID: index + 1, Nama: d.nama, NIK: d.nik,
+      "Jenis Kelamin": d.jk, "Kode PMKS": d.kode_pmks,
+      "Jenis PMKS": d.jenis_pmks, Kecamatan: d.kecamatan,
+      Desa: d.desa, Alamat: d.alamat
     }))
 
     const worksheet = XLSX.utils.json_to_sheet(worksheetData)
@@ -113,7 +108,7 @@ export default function DataWarga() {
         )}
 
         {error && (
-          <p className="modal-warga-status modal-warga-error">⚠️ {error}</p>
+          <p className="modal-warga-status modal-warga-error">{error}</p>
         )}
 
         {!loading && !error && (
@@ -134,9 +129,9 @@ export default function DataWarga() {
                     </td>
                   </tr>
                 ) : (
-                  filtered.map((d) => (
+                  filtered.map((d, index) => (
                     <tr key={d.id}>
-                      <td>{d.id}</td>
+                      <td>{index + 1}</td> 
                       <td>{d.nama}</td>
                       <td>{d.nik}</td>
                       <td>{d.jk}</td>

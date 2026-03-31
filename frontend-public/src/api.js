@@ -1,8 +1,3 @@
-/**
- * Backend API client for public frontend.
- * Base URL: VITE_API_URL (e.g. http://localhost:8000)
- */
-
 const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '')
 
 function getToken() {
@@ -50,12 +45,10 @@ export const api = {
   setToken,
   clearToken,
 
-  /** GET /api/statistik-desa -> [{ desa, kecamatan, total_ppks, kategori: {} }] */
   getStatistikDesa() {
     return request('statistik-desa')
   },
 
-  /** POST /api/auth/login -> { access, refresh, user } */
   async login(nip, password) {
     const data = await request('auth/login', {
       method: 'POST',
@@ -65,7 +58,6 @@ export const api = {
     return data
   },
 
-  /** GET /api/ppks-by-desa?desa=&page= (JWT required) */
   getPPKSByDesa(params = {}) {
     const q = new URLSearchParams()
     if (params.desa) q.set('desa', params.desa)

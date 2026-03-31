@@ -8,7 +8,6 @@ export default function LoginPage({ onLogin }) {
   const navigate = useNavigate()
   const location = useLocation()
 
-  // Ambil param desa dari URL login, contoh: /login?desa=Teras
   const params = new URLSearchParams(location.search)
   const desa = params.get('desa')
 
@@ -26,7 +25,7 @@ export default function LoginPage({ onLogin }) {
     setLoading(true)
     api.login(nip, password).then(() => {
       onLogin()
-      // Teruskan desa ke halaman data-warga
+ 
       if (desa) {
         navigate(`/data-warga?desa=${encodeURIComponent(desa)}`)
       } else {

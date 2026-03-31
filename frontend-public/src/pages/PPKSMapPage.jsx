@@ -63,13 +63,22 @@ function HighlightLayer({ feature, onLayerReady }) {
   return null
 }
 
-function GeoJSONWithClick({ data, jumlahPPKSByDesaRef, onFeatureClick }) {
+function GeoJSONWithClick({ data, jumlahPPKSByDesaRef, onFeatureClick, getColor, maxPPKS }) {
   const map = useMap()
   return (
     <GeoJSON
       key={data?.features?.length}
       data={data}
-      style={() => ({ color: '#0c6624', weight: 1.5, fillColor: '#25d63f', fillOpacity: 0.6 })}
+      style={(feature) => {
+        const namaDesa = feature.properties?.NAME_4?.toLowerCase() || ''
+        const jumlah = jumlahPPKSByDesaRef.current[namaDesa] || 0
+        return {
+          color: '#0c6624',
+          weight: 1.5,
+          fillColor: getColor(jumlah, maxPPKS),
+          fillOpacity: 0.7,
+        }
+      }}
       onEachFeature={(_feature, layer) => {
         const namaDesa = _feature.properties?.NAME_4 || 'Desa'
         const kecamatan = _feature.properties?.NAME_3 || 'Kecamatan'
@@ -94,6 +103,7 @@ function PPKSMapPage() {
   const [suggestions, setSuggestions] = useState([])
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [jumlahPPKSByKecamatan, setJumlahPPKSByKecamatan] = useState({})
+  const [jumlahPPKSByDesa, setJumlahPPKSByDesa] = useState({}) 
   const [totalPPKS, setTotalPPKS] = useState(0)
   const [jenisPPKSList, setJenisPPKSList] = useState([])
   const [dataPPKSDetail, setDataPPKSDetail] = useState({})
@@ -146,6 +156,7 @@ function PPKSMapPage() {
           }
         })
         jumlahPPKSByDesaRef.current = byDesa
+        setJumlahPPKSByDesa(byDesa) 
         setJumlahPPKSByKecamatan(byKec)
         setDataPPKSDetail(detail)
         setTotalPPKS(Object.values(byKec).reduce((a, b) => a + b, 0))
@@ -153,6 +164,7 @@ function PPKSMapPage() {
       })
       .catch(() => {
         setJumlahPPKSByKecamatan({})
+        setJumlahPPKSByDesa({})
         setDataPPKSDetail({})
       })
   }, [])
@@ -162,6 +174,8 @@ function PPKSMapPage() {
     const geoLayer = L.geoJSON(desaGeojson)
     mapRef.current.fitBounds(geoLayer.getBounds(), { padding: [0, 0] })
   }, [desaGeojson])
+
+  const maxPPKS = Math.max(...Object.values(jumlahPPKSByDesa), 1)
 
   const kecamatanDariGeoJSON = desaGeojson
     ? Array.from(new Set(desaGeojson.features.map(f => f.properties?.NAME_3)))
@@ -244,6 +258,21 @@ function PPKSMapPage() {
   const filteredKecamatan = kecamatanDariGeoJSON.filter(kec =>
     kec.toLowerCase().includes(searchKec.toLowerCase())
   )
+
+  const getColor = (jumlah, max) => {
+    if (jumlah === 0) return '#25d63f'
+    const ratio = jumlah / max
+    if (ratio > 0.90) return '#bc1212'
+    if (ratio > 0.80) return '#de3a3a'
+    if (ratio > 0.70) return '#d85936'
+    if (ratio > 0.60) return '#fa8015'
+    if (ratio > 0.50) return '#dfa000'
+    if (ratio > 0.40) return '#e7cc00'
+    if (ratio > 0.30) return '#facc15'
+    if (ratio > 0.20) return '#6dea00'
+    if (ratio > 0.10) return '#34fa15'
+    return '#4ade80'
+  }
 
   return (
     <section
@@ -338,16 +367,42 @@ function PPKSMapPage() {
                       />
                     )}
                     <GeoJSONWithClick
-                      data={{
-                        ...desaGeojson,
-                        features: desaGeojson.features,
-                      }}
+                      data={{ ...desaGeojson, features: desaGeojson.features }}
                       jumlahPPKSByDesaRef={jumlahPPKSByDesaRef}
                       onFeatureClick={handleFeatureClick}
+                      getColor={getColor}
+                      maxPPKS={maxPPKS}
                     />
                   </>
                 )}
               </MapContainer>
+              <div style={{
+                position: 'absolute',
+                bottom: '15px',
+                right: '15px',
+                background: 'rgba(33, 31, 31, 0.75)',
+                padding: '12px 14px',
+                borderRadius: '10px',
+                color: '#fff',
+                fontSize: '11px',
+                lineHeight: '1.7',
+                zIndex: 1000,
+                minWidth: '140px'
+              }}>
+                <div style={{ fontWeight: 'bold', marginBottom: '-2px' }}>
+                  Angka Fakir Miskin
+                </div>
+                <div><span style={{ color: '#bc1212' }}>■</span> &gt; 90%</div>
+                <div><span style={{ color: '#de3a3a' }}>■</span> 80% – 90%</div>
+                <div><span style={{ color: '#d85936' }}>■</span> 70% – 80%</div>
+                <div><span style={{ color: '#fa8015' }}>■</span> 60% – 70%</div>
+                <div><span style={{ color: '#dfa000' }}>■</span> 50% – 60%</div>
+                <div><span style={{ color: '#e7cc00' }}>■</span> 40% – 50%</div>
+                <div><span style={{ color: '#facc15' }}>■</span> 30% – 40%</div>
+                <div><span style={{ color: '#6dea00' }}>■</span> 20% – 30%</div>
+                <div><span style={{ color: '#34fa15' }}>■</span> 10% – 20%</div>
+                <div><span style={{ color: '#4ade80' }}>■</span> 0% – 10%</div>
+              </div>
             </div>
           </div>
 
@@ -357,7 +412,6 @@ function PPKSMapPage() {
               <p>Total PPKS: <strong>{totalPPKS.toLocaleString('id-ID')}</strong> orang</p>
             </div>
 
-            {/* Search bar dengan suggestions */}
             <div className="ppksmap-search-wrap" style={{ margin: '8px 0' }}>
               <div className={`ppksmap-search-bar${showSuggestions ? ' has-suggestions' : ''}`}>
                 <input

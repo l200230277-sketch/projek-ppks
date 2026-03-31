@@ -7,7 +7,6 @@ function ContactPage() {
       aria-labelledby="contact-heading"
       style={{ position: "relative", overflow: "hidden" }}
     >
-      {/* Background Blur */}
       <div
         style={{
           position: "absolute",
@@ -24,7 +23,6 @@ function ContactPage() {
         }}
       />
 
-      {/* Overlay supaya teks lebih jelas */}
       <div
         style={{
           position: "absolute",
@@ -34,7 +32,6 @@ function ContactPage() {
         }}
       />
 
-      {/* Konten */}
       <div className="section-inner" style={{ position: "relative", zIndex: 2, color: "white" }}>
         <header className="section-header">
           <h2 id="contact-heading" className="section-title">

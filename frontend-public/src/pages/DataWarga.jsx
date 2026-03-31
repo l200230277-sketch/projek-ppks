@@ -21,7 +21,6 @@ export default function DataWarga() {
       return
     }
 
-    // Kalau desa kosong/null, stop duluan
     if (!desa) {
       setError("Parameter desa tidak ditemukan.")
       setLoading(false)
@@ -35,17 +34,12 @@ export default function DataWarga() {
       try {
         const all = []
         let page = 1
-        const MAX_PAGES = 50 // safety guard biar gak infinite loop
+        const MAX_PAGES = 50 
 
         while (page <= MAX_PAGES) {
           const payload = await api.getPPKSByDesa({ desa, page })
-
-          // Debug — hapus kalau sudah confirmed working
           console.log(`[DataWarga] Page ${page} response:`, payload)
 
-          // Handle 2 kemungkinan format response:
-          // 1. Array langsung  → [{ nama, nik, ... }, ...]
-          // 2. DRF pagination  → { count, next, previous, results: [...] }
           const isPlainArray = Array.isArray(payload)
           const results = isPlainArray ? payload : (payload?.results ?? [])
 
@@ -53,10 +47,8 @@ export default function DataWarga() {
 
           all.push(...results)
 
-          // Kalau plain array → tidak ada pagination, langsung stop
           if (isPlainArray) break
 
-          // Kalau DRF pagination → cek field next
           if (!payload?.next) break
 
           page += 1
@@ -95,8 +87,6 @@ export default function DataWarga() {
     return () => { cancelled = true }
   }, [desa, navigate])
 
-  // Filter hanya berdasarkan search — tidak perlu filter desa lagi
-  // karena API sudah filter by desa
   const filtered = data.filter(d =>
     d.nama.toLowerCase().includes(search.toLowerCase()) ||
     d.nik.includes(search) ||
@@ -105,8 +95,8 @@ export default function DataWarga() {
   )
 
   const downloadExcel = () => {
-    const worksheetData = filtered.map((d) => ({
-      ID: d.id, Nama: d.nama, NIK: d.nik,
+    const worksheetData = filtered.map((d, index) => ({
+      ID: index + 1, Nama: d.nama, NIK: d.nik,
       "Jenis Kelamin": d.jk, "Kode PMKS": d.kode_pmks,
       "Jenis PMKS": d.jenis_pmks, Kecamatan: d.kecamatan,
       Desa: d.desa, Alamat: d.alamat
@@ -116,6 +106,7 @@ export default function DataWarga() {
     XLSX.utils.book_append_sheet(wb, ws, "Data Warga")
     XLSX.writeFile(wb, `data_warga_${desa || "semua"}.xlsx`)
   }
+
 
   return (
     <section className="datawarga-section" style={{ paddingTop: '88px' }}>
@@ -142,9 +133,6 @@ export default function DataWarga() {
           </button>
         </div>
 
-        {loading && <p>Memuat data...</p>}
-        {error && <p style={{ color: '#ff6b6b' }}>{error}</p>}
-        {!loading && !error && filtered.length === 0 && <p>Tidak ada data ditemukan.</p>}
 
         <div className="datawarga-table-wrap">
           <table className="datawarga-table">
@@ -156,9 +144,9 @@ export default function DataWarga() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((d) => (
+              {filtered.map((d, index) => (
                 <tr key={d.id}>
-                  <td>{d.id}</td>
+                  <td>{index + 1}</td>
                   <td>{d.nama}</td>
                   <td>{d.nik}</td>
                   <td>{d.jk}</td>
@@ -172,6 +160,13 @@ export default function DataWarga() {
             </tbody>
           </table>
         </div>
+        {loading && <p>Memuat data...</p>}
+        {error && <p style={{ color: '#ff6b6b' }}>{error}</p>}
+        {!loading && !error && filtered.length === 0 && (
+          <p style={{ marginTop: "10px", color: "#fff", textAlign: "center", fontSize: "0.8rem" }}>
+            Data tidak ditemukan.
+          </p>
+        )}
       </div>
     </section>
   )

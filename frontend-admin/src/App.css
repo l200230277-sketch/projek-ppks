@@ -457,11 +457,10 @@ main {
 }
 
 .ppksmap-overlay {
-  position: fixed;
+  position: absolute; 
   inset: 0;
-  background: rgba(0, 0, 0, 0.48);
+  background: rgba(0, 0, 0, 0.4);
   z-index: 0;
-  pointer-events: none;
 }
 
 .ppksmap-inner {
@@ -555,7 +554,6 @@ main {
   color: rgba(255, 255, 255, 0.75);
 }
 
-/* Search bar */
 .ppksmap-search-wrap {
   position: relative;
   margin-bottom: 10px;
@@ -803,7 +801,7 @@ main {
 }
 
 .modal-warga-table thead {
-  background: #6f7578;
+  background: #20292f;
   color: white;
   position: sticky;
   top: 0;
@@ -817,7 +815,7 @@ main {
 }
 
 .modal-warga-table tbody {
-  background: #acb0b3;
+  background: #7d8184;
 }
 
 .modal-warga-table td {
@@ -854,25 +852,41 @@ main {
 .datawarga-section {
   position: relative;
   min-height: 100vh;
-  padding: 5px 40px;
+  padding: 70px 40px 40px;
+  z-index: 0;
 }
 
 .datawarga-bg {
   position: absolute;
-  inset: 0;
+  top: 0px;
+  left: 0;
+  width: 100%;
+  height: calc(100% - 0px);
+
   background-size: cover;
   background-position: center;
-  filter: blur(4px);
-  transform: scale(1.1);
+  overflow: hidden;
+
   z-index: 0;
 }
 
+
 .datawarga-overlay {
   position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.4);
+
+  top: 0px; 
+  left: 0;
+  width: 100%;
+
+  height: calc(100% - 0px);
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(8px);
+ 
   z-index: 1;
 }
+
+
 
 .datawarga-content {
   position: relative;
@@ -883,14 +897,46 @@ main {
 
 .datawarga-title {
   position: relative;
-  top: 20px;
+  top: -20px;
+  font-size: 29px;
 }
 
 .datawarga-toolbar {
   display: flex;
   justify-content: flex-end;
-  margin-bottom: 20px;
+  margin-bottom: 10px;
+  margin-top: -30px;
   gap: 10px;
+}
+
+.datawarga-search {
+  padding: 10px;
+  border-radius: 6px;
+  border: none;
+  outline: none;
+  width: 230px;
+  max-width: 100%;
+  background-color: #182229;
+  color: #fff;
+}
+
+.datawarga-btn {
+  padding: 10px 10px;
+  background: #182229;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.datawarga-btn-exit {
+  padding: 10px 15px;
+  background-color: #9d0808;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: bold;
 }
 
 .ppks-detail-overlay {

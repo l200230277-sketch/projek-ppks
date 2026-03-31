@@ -228,13 +228,22 @@ function FlyToSearch({ data, searchTerm }) {
   return null
 }
 
-function GeoJSONWithClick({ data, jumlahPPKSByDesaRef, onFeatureClick }) {
+function GeoJSONWithClick({ data, jumlahPPKSByDesaRef, onFeatureClick, getColor, maxPPKS }) {
   const map = useMap()
   return (
     <GeoJSON
       key={data?.features?.length}
       data={data}
-      style={() => ({ color: '#0c6624', weight: 1.5, fillColor: '#25d63f', fillOpacity: 0.6 })}
+      style={(feature) => {
+        const namaDesa = feature.properties?.NAME_4?.toLowerCase() || ''
+        const jumlah = jumlahPPKSByDesaRef.current[namaDesa] || 0
+        return {
+          color: '#0c6624',
+          weight: 1.5,
+          fillColor: getColor(jumlah, maxPPKS),
+          fillOpacity: 0.7,
+        }
+      }}
       onEachFeature={(_feature, layer) => {
         const namaDesa = _feature.properties?.NAME_4 || 'Desa'
         const kecamatan = _feature.properties?.NAME_3 || 'Kecamatan'
@@ -295,6 +304,12 @@ function PPKSMapPage() {
       jenisPPKSList: [...kategoriSet].sort(),
     }
   }, [statistikDesa])
+
+  // ✅ FIX: maxPPKS dihitung dari jumlahPPKSByDesa (state/memo), bukan dari ref
+  const maxPPKS = useMemo(() => {
+    const values = Object.values(jumlahPPKSByDesa)
+    return values.length > 0 ? Math.max(...values, 1) : 1
+  }, [jumlahPPKSByDesa])
 
   useEffect(() => {
     jumlahPPKSByDesaRef.current = jumlahPPKSByDesa
@@ -420,6 +435,22 @@ function PPKSMapPage() {
     kec.toLowerCase().includes(searchKec.toLowerCase())
   )
 
+  const getColor = (jumlah, max) => {
+    if (!max || max <= 0) return '#4ade80'
+    if (jumlah === 0) return '#25d63f'
+    const ratio = jumlah / max
+    if (ratio > 0.90) return '#bc1212'
+    if (ratio > 0.80) return '#de3a3a'
+    if (ratio > 0.70) return '#d85936'
+    if (ratio > 0.60) return '#fa8015'
+    if (ratio > 0.50) return '#dfa000'
+    if (ratio > 0.40) return '#e7cc00'
+    if (ratio > 0.30) return '#facc15'
+    if (ratio > 0.20) return '#6dea00'
+    if (ratio > 0.10) return '#34fa15'
+    return '#4ade80'
+  }
+
   return (
     <section
       aria-labelledby="ppks-heading"
@@ -484,7 +515,9 @@ function PPKSMapPage() {
 
         <div className={`ppksmap-layout${isMobile ? ' is-mobile' : ''}`}>
 
-          <div className={`ppksmap-map-card${isMobile ? ' is-mobile' : ''}`}>
+          <div
+            className={`ppksmap-map-card${isMobile ? ' is-mobile' : ''}`}
+            style={{ position: 'relative' }}>
             <MapContainer
               center={BOYOLALI_CENTER}
               zoom={11}
@@ -518,16 +551,45 @@ function PPKSMapPage() {
                       features: !searchTerm
                         ? desaGeojson.features
                         : desaGeojson.features.filter((f) => {
-                            const nama = f.properties?.NAME_4 ?? f.properties?.NAME_3 ?? f.properties?.WADMKC ?? f.properties?.NAMOBJ ?? f.properties?.NAME ?? ''
+                            const nama = f.properties?.NAME_4 ?? f.properties?.NAME_3 ?? ''
                             return nama.toLowerCase().includes(searchTerm.toLowerCase())
                           }),
                     }}
                     jumlahPPKSByDesaRef={jumlahPPKSByDesaRef}
                     onFeatureClick={handleFeatureClick}
+                    getColor={getColor}
+                    maxPPKS={maxPPKS}
                   />
                 </>
               )}
             </MapContainer>
+            <div style={{
+              position: 'absolute',
+              bottom: '15px',
+              right: '15px',
+              background: 'rgba(33, 31, 31, 0.75)',
+              padding: '12px 14px',
+              borderRadius: '10px',
+              color: '#fff',
+              fontSize: '11px',
+              lineHeight: '1.7',
+              zIndex: 1000,
+              minWidth: '140px'
+            }}>
+              <div style={{ fontWeight: 'bold', marginBottom: '-2px' }}>
+                Angka Fakir Miskin
+              </div>
+              <div><span style={{ color: '#bc1212' }}>■</span> &gt; 90%</div>
+              <div><span style={{ color: '#de3a3a' }}>■</span> 80% – 90%</div>
+              <div><span style={{ color: '#d85936' }}>■</span> 70% – 80%</div>
+              <div><span style={{ color: '#fa8015' }}>■</span> 60% – 70%</div>
+              <div><span style={{ color: '#dfa000' }}>■</span> 50% – 60%</div>
+              <div><span style={{ color: '#e7cc00' }}>■</span> 40% – 50%</div>
+              <div><span style={{ color: '#facc15' }}>■</span> 30% – 40%</div>
+              <div><span style={{ color: '#6dea00' }}>■</span> 20% – 30%</div>
+              <div><span style={{ color: '#34fa15' }}>■</span> 10% – 20%</div>
+              <div><span style={{ color: '#4ade80' }}>■</span> 0% – 10%</div>
+            </div>
           </div>
 
           <aside
